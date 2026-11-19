@@ -1,0 +1,12 @@
+{
+  "name": "survival-suits-db",
+  "version": "0.1.0",
+  "description": "База данных гидрокостюмов (survival / immersion suits)",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "license": "MIT"
+}
