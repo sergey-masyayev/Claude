@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Сборки идут по очереди: так все версии подписаны одним ключом из кэша
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
