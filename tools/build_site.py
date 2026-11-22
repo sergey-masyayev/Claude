@@ -32,8 +32,8 @@ r("""</style>
 </head>
 <body>
 <header class="topbar">""")
-r("""  <span class="brand"><span class="ring" aria-hidden="true"></span>База гидрокостюмов</span>""",
-  """  <span class="brand"><span class="ring" aria-hidden="true"></span>База гидрокостюмов<button type="button" class="logout" id="logout" hidden title="Выйти">Выйти</button></span>""")
+r("""<button type="button" class="logout" id="exportBtn" hidden title="Скачать все данные файлом для приложения на Android">Скачать для приложения</button>""",
+  """<button type="button" class="logout" id="logout" hidden title="Выйти">Выйти</button>""")
 
 # ---------- окно входа ----------
 r("""  <div class="scanmodal" id="scanModal" hidden>""", """  <div class="scanmodal login" id="login" hidden>

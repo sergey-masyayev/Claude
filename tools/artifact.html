@@ -147,6 +147,8 @@ form.card { padding: 20px; }
 @keyframes scanpulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .scan.busy svg { animation: none; } }
 .withscan { display: flex; gap: 6px; }
+.logout { font: inherit; font-size: 12px; font-weight: 500; margin-left: 10px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; }
+.logout:hover { color: var(--text); border-color: var(--accent); }
 .scanmodal { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 20, .55); display: grid; place-items: center;
   padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
 .scanbox { width: min(460px, 100%); max-height: 100%; overflow-y: auto; background: var(--surface); color: var(--text); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
@@ -268,7 +270,7 @@ tr.fresh td { background: var(--hover); }
 </style>
 
 <header class="topbar">
-  <span class="brand"><span class="ring" aria-hidden="true"></span>База гидрокостюмов</span>
+  <span class="brand"><span class="ring" aria-hidden="true"></span>База гидрокостюмов<button type="button" class="logout" id="exportBtn" hidden title="Скачать все данные файлом для приложения на Android">Скачать для приложения</button></span>
   <nav>
     <a href="#" data-nav="suits">Костюмы</a>
     <a href="#platforms" data-nav="platforms">Платформы</a>
@@ -1604,6 +1606,25 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-scan]');
   if (b) openScanner(b.dataset.scan);
 });
+
+// ---------- Выгрузка всех данных файлом для Android-приложения ----------
+(async () => {
+  const dl = window.claude ? await window.claude.use('downloads') : null;
+  if (!dl) return;
+  const btn = $('exportBtn');
+  btn.hidden = false;
+  btn.addEventListener('click', async () => {
+    if (!loaded || !fLoaded || !xLoaded || !rLoaded || !pLoaded) { btn.textContent = 'Данные ещё загружаются…'; setTimeout(() => { btn.textContent = 'Скачать для приложения'; }, 2000); return; }
+    const pack = (arr) => Object.fromEntries(arr.map(({ id, ...d }) => [id, d]));
+    const data = { suits: pack(suits), platforms: pack(platforms), flights: pack(flights), passengers: pack(passengers), returns: pack(returns) };
+    const text = JSON.stringify({ app: 'suits-db', version: 1, saved_at: new Date().toISOString(), data }, null, 1);
+    try {
+      const res = await dl.save({ filename: 'kostyumy-' + nowStamp().replace('T', '_').replace(':', '-') + '.json', data: text });
+      btn.textContent = res && res.status === 'saved' ? 'Файл скачан' : 'Скачать для приложения';
+    } catch (e) { btn.textContent = e && e.code === 'unavailable' ? 'Скачивание недоступно' : 'Не удалось скачать'; }
+    setTimeout(() => { btn.textContent = 'Скачать для приложения'; }, 3000);
+  });
+})();
 
 // ---------- Вкладка выбранного полёта (после «Полёты») ----------
 let tabFlight = null;
