@@ -24,3 +24,12 @@ npm start
 | GET | `/api/suits?q=&status=` | список (поиск по №, производителю, модели, месту, сертификату) |
 | GET | `/api/suits/:id` | один костюм |
 | POST | `/api/suits` | добавить (JSON); обязательны `serial_number`, `manufacturer`, `model` |
+
+## Сайт с живым сканером (папка `docs/`, GitHub Pages)
+
+`docs/index.html` — полная версия базы (костюмы, платформы, пассажиры, возврат, полёты) с живым сканером штрихкодов
+через камеру телефона. Данные хранятся в Firebase (Firestore), вход по email и паролю (Firebase Authentication).
+
+1. Вставьте `firebaseConfig` своего проекта в `docs/config.js` (`window.FIREBASE_CONFIG = { ... }`).
+2. Правила Firestore: чтение и запись только для вошедших (`allow read, write: if request.auth != null;`).
+3. GitHub → Settings → Pages → Deploy from a branch → папка `/docs`.
