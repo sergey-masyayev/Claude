@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Номер сборки GitHub Actions → versionCode, чтобы новая версия ставилась поверх старой
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'ru.suits.db'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ru.suits.db'
+        minSdk 26
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.${buildNumber}"
+    }
+
+    // Ключ подписи не хранится в репозитории: сборка на GitHub создаёт его один раз и держит в кэше Actions
+    // (пароль — из переменной окружения). Один и тот же ключ нужен, чтобы обновления ставились поверх.
+    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storePassword System.getenv('KEYSTORE_PASS') ?: 'local-build'
+            keyAlias 'suits'
+            keyPassword System.getenv('KEYSTORE_PASS') ?: 'local-build'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

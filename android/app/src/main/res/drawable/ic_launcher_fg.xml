@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Спасательный круг: белое кольцо с четырьмя вырезами -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="11"
+        android:pathData="M54,30 A24,24 0 1,1 53.99,30 Z" />
+    <path android:strokeColor="#E8590C" android:strokeWidth="7"
+        android:pathData="M54,22 L54,36 M54,72 L54,86 M22,54 L36,54 M72,54 L86,54" />
+</vector>

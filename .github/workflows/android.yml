@@ -1,0 +1,69 @@
+name: Android APK
+
+on:
+  push:
+    branches: [claude/survival-suits-database-1by1yf]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # Ключ подписи живёт только в кэше GitHub Actions (не в репозитории); создаётся при первой сборке.
+      # Один и тот же ключ нужен, чтобы новые версии ставились поверх старой без потери данных.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            android/app/release.keystore
+            android/app/release.keystore.pass
+          key: suits-release-keystore-v1
+
+      - name: Signing key
+        run: |
+          if [ ! -f android/app/release.keystore ] || [ ! -f android/app/release.keystore.pass ]; then
+            PASS=$(openssl rand -hex 16)
+            rm -f android/app/release.keystore
+            keytool -genkeypair -keystore android/app/release.keystore -storetype PKCS12 -alias suits \
+              -keyalg RSA -keysize 2048 -validity 20000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Suits DB"
+            echo "$PASS" > android/app/release.keystore.pass
+          fi
+
+      - name: Build APK
+        run: |
+          export KEYSTORE_PASS=$(cat android/app/release.keystore.pass)
+          gradle -p android assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk kostyumy.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kostyumy-apk
+          path: kostyumy.apk
+
+      # Постоянная ссылка для скачивания на телефон:
+      # https://github.com/<owner>/<repo>/releases/download/apk/kostyumy.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk kostyumy.apk \
+            --title "Приложение «База гидрокостюмов» (сборка ${{ github.run_number }})" \
+            --notes "Скачайте kostyumy.apk на телефон Android и установите. Новая версия ставится поверх старой, данные сохраняются." \
+            --target "${{ github.sha }}" --latest

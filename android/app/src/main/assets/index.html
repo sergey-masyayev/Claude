@@ -1,0 +1,1888 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8590c">
+<title>База гидрокостюмов</title>
+<style>
+html { -webkit-text-size-adjust: 100%; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font-size: 14px; }
+img { max-width: 100%; }
+/* Layout: sticky top bar, single centered column; table list → form → detail card */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --text: #17202b; --muted: #5d6a78; --border: #d9dfe6;
+  --accent: #e8590c; --accent-text: #ffffff; --ok: #2b8a3e; --warn: #b86e00; --bad: #c92a2a;
+  --hover: rgba(232, 89, 12, .06);
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --surface: #1a2028; --text: #e6eaef; --muted: #98a3af; --border: #2c3540;
+  --accent: #ff7a33; --accent-text: #1a0d05; --ok: #51cf66; --warn: #fcc419; --bad: #ff6b6b;
+  --hover: rgba(255, 122, 51, .08); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #1a2028; --text: #e6eaef; --muted: #98a3af; --border: #2c3540;
+  --accent: #ff7a33; --accent-text: #1a0d05; --ok: #51cf66; --warn: #fcc419; --bad: #ff6b6b;
+  --hover: rgba(255, 122, 51, .08); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: inherit; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+.brand { font-weight: 700; font-size: 18px; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+.ring { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--accent); outline: 2px dashed var(--surface); outline-offset: -5px; }
+nav { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; }
+[hidden] { display: none !important; }
+.ftab { display: inline-flex; align-items: center; gap: 2px; padding-left: 10px; border-left: 1px solid var(--border); }
+.ftab a { font-family: var(--mono); white-space: nowrap; }
+@media (max-width: 480px) { nav { gap: 6px 11px; font-size: 14px; } }
+@media (max-width: 480px) { .ftab-w { display: none; } .ftab { padding-left: 8px; } }
+.ftab-x { font: inherit; font-size: 16px; line-height: 1; width: 24px; height: 24px; border-radius: 6px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.ftab-x:hover { color: var(--bad); background: var(--hover); }
+nav a { text-decoration: none; color: var(--muted); }
+nav a.active:not(.btn) { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 2px; }
+.pname { font-weight: 600; }
+.fform { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr .9fr auto; gap: 8px; align-items: end; }
+.ff { min-width: 0; }
+.ff label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
+.ff input, .ff select { width: 100%; height: 48px; }
+#fnum { font-family: var(--mono); font-size: 17px; }
+.fform .plus { height: 48px; }
+@media (max-width: 640px) { .fform { grid-template-columns: 1fr 1fr; } .fform .plus { grid-column: 1 / -1; width: 100%; } }
+.today { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+tr.past td:not(.del-cell) { color: var(--muted); }
+.tm { display: none; }
+@media (max-width: 640px) { .tcol { display: none; } .tm { display: inline; font-weight: 600; } .today { display: block; margin-left: 0; } }
+.fnum { font-family: var(--mono); font-weight: 500; }
+#ftable tbody tr { cursor: pointer; }
+#ftable tbody tr:hover td { background: var(--hover); }
+.go { color: var(--muted); font-size: 18px; }
+.xform { display: grid; grid-template-columns: 1.5fr 1fr 1.3fr auto; gap: 8px; align-items: end; }
+#xpass { font-family: var(--mono); }
+.xform .plus, .xcancel { height: 48px; }
+.xform.editing { grid-template-columns: 1.5fr 1fr 1.3fr auto auto; padding: 12px; margin: -12px; border-radius: 10px; background: var(--hover); }
+.xform.editing .plus { width: auto; padding: 0 16px; font-size: 15px; }
+.edit-banner { font-weight: 600; color: var(--accent); }
+#xtable tbody tr { cursor: pointer; }
+#xtable tbody tr:hover td { background: var(--hover); }
+tr.editing-row td { background: var(--hover); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.acts { display: inline-flex; gap: 2px; }
+@media (max-width: 640px) { .xform, .xform.editing { grid-template-columns: 1fr; } .xform .plus, .xcancel { width: 100%; } .xform.editing { margin: -8px; padding: 8px; } }
+.fh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 16px; }
+.fh h1 { margin: 0; font-family: var(--mono); }
+.fh .meta { color: var(--muted); }
+.fh .meta strong { color: var(--text); }
+.ac { position: relative; }
+#xsuit { font-family: var(--mono); }
+.sug { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; max-height: 280px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); padding: 4px; }
+.sug-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.sug-item.hl { background: var(--hover); outline: 1px solid var(--accent); }
+.sug-item.off { opacity: .5; cursor: not-allowed; }
+.sug-item .sn { font-size: 15px; }
+.sug-item .why { margin-left: auto; font-size: 12px; color: var(--muted); }
+.sug-empty { padding: 10px; color: var(--muted); font-size: 14px; }
+mark { background: none; color: var(--accent); font-weight: 700; }
+.suitcell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.idx { color: var(--muted); width: 1%; font-variant-numeric: tabular-nums; }
+.wrap { white-space: normal; min-width: 120px; }
+.pm { display: none; }
+@media (max-width: 640px) { .pcol { display: none; } .pm { display: block; font-weight: 400; color: var(--muted); font-size: 13px; } .idx { padding-right: 0; } }
+main { max-width: 1100px; margin: 0 auto; padding-block: 20px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 22px; margin: 0 0 16px; text-wrap: balance; }
+.btn { display: inline-block; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-decoration: none; }
+.btn-primary, nav a.btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.btn:hover { filter: brightness(.95); }
+.btn:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.toolbar input { flex: 1 1 240px; }
+input, select, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; width: 100%; }
+.toolbar select { width: auto; }
+textarea { min-height: 90px; resize: vertical; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.sorth { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; border-radius: 4px; }
+.sorth:hover { color: var(--text); }
+.sorth:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sorth.on { color: var(--accent); }
+.sorth .arr { font-size: 10px; opacity: .55; }
+.sorth.on .arr { opacity: 1; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+.sn { font-family: var(--mono); font-weight: 500; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+.s-ok { color: var(--ok); } .s-warn { color: var(--warn); } .s-bad { color: var(--bad); } .s-muted { color: var(--muted); }
+.empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+.count { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+form.card { padding: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px 18px; }
+.field { min-width: 0; }
+.field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.field.full { grid-column: 1 / -1; }
+.req::after { content: " *"; color: var(--bad); }
+.err { color: var(--bad); font-size: 12px; margin-top: 3px; }
+.field.invalid input, .field.invalid select { border-color: var(--bad); }
+.hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.preview { margin-top: 14px; }
+.preview tr.static { cursor: default; }
+.preview tr.static:hover { background: none; }
+.muted { color: var(--muted); }
+.actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.alert { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; border: 1px solid var(--bad); color: var(--bad); }
+.detail { padding: 20px; }
+.detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; white-space: pre-wrap; min-width: 0; overflow-wrap: anywhere; }
+.back { display: inline-block; margin-bottom: 12px; color: var(--muted); text-decoration: none; }
+@media (max-width: 560px) { .detail dl { grid-template-columns: 1fr; gap: 2px; } .detail dd { margin-bottom: 10px; } }
+.entry { display: flex; gap: 8px; }
+.entry input { font-size: 18px; padding: 12px 14px; font-family: var(--mono); letter-spacing: .02em; }
+.plus { flex: none; width: 52px; font-size: 26px; line-height: 1; padding: 0; border-radius: 8px; }
+.scan { flex: none; width: 52px; min-height: 48px; padding: 0; display: inline-grid; place-items: center; color: var(--accent); border-color: var(--accent); }
+.scan:hover { background: var(--hover); filter: none; }
+.scan.busy { color: var(--muted); border-color: var(--border); cursor: wait; }
+.scan.busy svg { animation: scanpulse 1s ease-in-out infinite; }
+@keyframes scanpulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .scan.busy svg { animation: none; } }
+.withscan { display: flex; gap: 6px; }
+.scanmodal { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 20, .55); display: grid; place-items: center;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+.scanbox { width: min(460px, 100%); max-height: 100%; overflow-y: auto; background: var(--surface); color: var(--text); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.scanhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 18px; }
+.scanhead h2 { margin: 0; font-size: 18px; }
+#scanBody { padding: 6px 18px 18px; display: grid; gap: 14px; }
+.frame { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); display: grid; place-items: center; overflow: hidden; max-width: 100%; }
+.frame img { width: 100%; height: 100%; object-fit: contain; }
+.frame .corners { position: absolute; inset: 14% 10%; border: 3px dashed var(--accent); border-radius: 8px; opacity: .8; pointer-events: none; }
+.frame .bars { display: flex; gap: 4px; height: 46%; align-items: stretch; }
+.frame .bars i { display: block; width: 4px; background: var(--text); opacity: .75; }
+.frame .bars i:nth-child(3n) { width: 8px; } .frame .bars i:nth-child(4n) { width: 2px; }
+.frame .laser { position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+.frame.reading .laser { animation: laser 1.2s ease-in-out infinite alternate; }
+.frame:not(.reading):has(img) .laser { display: none; }
+@keyframes laser { from { top: 22%; } to { top: 78%; } }
+@media (prefers-reduced-motion: reduce) { .frame.reading .laser { animation: none; } }
+.steps { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap: 4px; font-size: 14px; }
+.steps b { color: var(--text); }
+.sbtns { display: grid; gap: 8px; }
+.sbtns .btn { height: 50px; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sres { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; background: var(--hover); flex-wrap: wrap; }
+.sres .big { font-family: var(--mono); font-size: 24px; font-weight: 600; letter-spacing: .03em; }
+.sres .tag { min-width: 56px; height: 38px; font-size: 18px; }
+.sraw { font-size: 12px; color: var(--muted); }
+.spick { display: flex; flex-wrap: wrap; gap: 8px; }
+.spick button { border: 0; padding: 0; background: none; cursor: pointer; }
+.spick .tag { min-width: 54px; height: 40px; font-size: 16px; }
+.smsg { font-size: 14px; }
+.smsg.err { color: var(--bad); }
+.smsg.err:empty { display: none; }
+.bkbody { padding: 6px 18px 18px; display: grid; gap: 12px; }
+.bkbody .btn { height: 50px; font-size: 16px; font-weight: 600; }
+#bkMsg:empty { display: none; }
+.loginbox #loginBody { padding: 6px 18px 18px; display: grid; gap: 12px; }
+.loginbox input { height: 48px; font-size: 16px; }
+.loginbox .btn { height: 50px; font-size: 16px; font-weight: 600; }
+.logout { font: inherit; font-size: 12px; font-weight: 500; margin-left: 10px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; }
+.logout:hover { color: var(--text); }
+.live { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #000; max-width: 100%; }
+.live video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.live .aim { position: absolute; left: 8%; right: 8%; top: 30%; bottom: 30%; border: 3px solid rgba(255, 255, 255, .85); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); }
+.live .laser { position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; background: #ff3b30; box-shadow: 0 0 8px #ff3b30; animation: laser2 1.4s ease-in-out infinite alternate; }
+@keyframes laser2 { from { top: 33%; } to { top: 67%; } }
+@media (prefers-reduced-motion: reduce) { .live .laser { animation: none; } }
+.live.hit .aim { border-color: #51cf66; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35), inset 0 0 0 3px #51cf66; }
+.live .torch { position: absolute; right: 10px; bottom: 10px; font: inherit; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; border: 0; background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }
+.live .torch.on { background: #fcc419; color: #000; }
+.scanlist { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.withscan input { flex: 1; min-width: 0; }
+.pick { font: inherit; font-size: 13px; padding: 2px 4px; margin: 0 2px; border: 0; background: none; cursor: pointer; vertical-align: middle; }
+.status { min-height: 22px; margin: 8px 0 18px; font-size: 14px; color: var(--muted); }
+.status strong { color: var(--text); font-family: var(--mono); }
+tbody tr { cursor: default; }
+.loc { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid currentColor; }
+.loc::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.loc.in { color: var(--ok); }
+.loc.out { color: var(--accent); }
+.locs { display: inline-flex; gap: 6px 14px; flex-wrap: wrap; margin-left: 4px; }
+.rform { display: grid; grid-template-columns: minmax(0, 2.2fr) 1.1fr .8fr auto; gap: 8px; align-items: end; }
+#rq { font-family: var(--mono); font-size: 17px; }
+.rbtn { height: 48px; padding: 0 18px; font-size: 15px; }
+@media (max-width: 640px) { .rform { grid-template-columns: 1fr 1fr; } .rform .ff:first-child, .rbtn { grid-column: 1 / -1; } }
+h2.sub { font-size: 16px; margin: 22px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+h2.sub .n { color: var(--muted); font-weight: 500; font-size: 14px; }
+.rgo { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--ok); color: var(--ok); background: none; cursor: pointer; white-space: nowrap; }
+.rgo:hover { background: var(--ok); color: var(--surface); }
+.ev-ret { color: var(--ok); font-weight: 600; }
+@media (max-width: 480px) { #table .acol { display: none; } }
+.rm { display: none; }
+#ptable tbody tr { cursor: pointer; }
+#ptable tbody tr:hover td { background: var(--hover); }
+#ptable tr.sel td { background: var(--hover); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+#ptable tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.pchips { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.zero { color: var(--muted); }
+@media (max-width: 480px) { #phist th, #phist td, #ptable th, #ptable td { padding-left: 8px; padding-right: 8px; } #ptable .pcol2 { display: none; } }
+#mtable tbody tr { cursor: pointer; }
+#mtable tbody tr:hover td { background: var(--hover); }
+#mtable tr.sel td { background: var(--hover); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+#mtable tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.tags { display: inline-flex; flex-wrap: wrap; gap: 4px 8px; white-space: normal; }
+.st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid currentColor; }
+.st.ret { color: var(--ok); }
+.st.hold { color: var(--accent); }
+.st.plan { color: var(--muted); }
+.st.pass { color: var(--warn); }
+.sub-l { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+@media (max-width: 640px) { .mcol { display: none; } }
+#view-people .split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+@media (max-width: 860px) { #view-people .split { grid-template-columns: 1fr; } }
+#mtable .wrap { min-width: 150px; }
+#mhist td.fl { min-width: 0; }
+#mhist td.wrap { min-width: 0; }
+@media (max-width: 480px) { #mhist th, #mhist td { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 640px) { .rcol { display: none; } .rm { display: block; color: var(--muted); font-size: 12px; } }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+#table tbody tr { cursor: pointer; }
+#table tbody tr:hover td { background: var(--hover); }
+#table tr.sel td { background: var(--hover); box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+#table tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent), inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.hist { min-width: 0; }
+.hist-head { position: relative; display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 14px 52px 14px 16px; border-bottom: 1px solid var(--border); }
+.htime { color: var(--muted); }
+.hist-head h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.hist-head .meta { color: var(--muted); font-size: 13px; }
+.hist-head .x { position: absolute; top: 10px; right: 8px; }
+.hist .table-wrap { overflow-x: auto; }
+.hist tbody tr { cursor: pointer; }
+.hist tbody tr:hover td { background: var(--hover); }
+.hist .empty { padding: 28px 16px; }
+@media (max-width: 640px) { .hist .hcol { display: none; } .hist .hm { display: block; color: var(--muted); font-size: 12px; font-weight: 400; } }
+.hm { display: none; }
+tr.fresh td { background: var(--hover); }
+.time { color: var(--muted); }
+@media (max-width: 480px) { th, td { padding-left: 8px; padding-right: 8px; } .time { display: none; } }
+.tag { display: inline-grid; place-items: center; min-width: 46px; height: 32px; padding: 0 8px; border-radius: 8px;
+  background: var(--sz); color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .03em; }
+.tag-sm { min-width: 34px; height: 24px; padding: 0 6px; font-size: 12px; border-radius: 6px; }
+.chip b { margin-left: 2px; }
+.sz-XS  { --sz: #0c8599; }
+.sz-S   { --sz: #1971c2; }
+.sz-M   { --sz: #2f9e44; }
+.sz-L   { --sz: #d08700; }
+.sz-XL  { --sz: #e8590c; }
+.sz-XX  { --sz: #c2255c; }
+.sz-XXX { --sz: #6741d9; }
+.icon-cell { width: 1%; padding-block: 6px; }
+#count { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.chip b { color: var(--text); font-size: 14px; }
+.del-cell { width: 1%; text-align: right; padding-block: 4px; }
+.del { font: inherit; font-size: 18px; line-height: 1; min-width: 36px; height: 32px; padding: 0 10px; border-radius: 6px;
+  border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+.del:hover { color: var(--bad); border-color: var(--border); }
+.del.armed { font-size: 13px; font-weight: 600; color: var(--accent-text); background: var(--bad); border-color: var(--bad); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand"><span class="ring" aria-hidden="true"></span>База гидрокостюмов<button type="button" class="logout" id="backupBtn" title="Копия базы">Копия</button></span>
+  <nav>
+    <a href="#" data-nav="suits">Костюмы</a>
+    <a href="#platforms" data-nav="platforms">Платформы</a>
+    <a href="#people" data-nav="people">Пассажиры</a>
+    <a href="#returns" data-nav="returns">Возврат</a>
+    <a href="#flights" data-nav="flights">Полёты</a>
+    <span class="ftab" id="ftab" hidden><a href="#" data-nav="flight" id="ftabLink"></a><button type="button" class="ftab-x" id="ftabClose" aria-label="Закрыть вкладку полёта" title="Закрыть вкладку">×</button></span>
+  </nav>
+</header>
+<main>
+  <section id="view-suits">
+    <form id="form" class="entry" autocomplete="off">
+      <input id="q" type="text" placeholder="Поиск или новый: XL 122345" aria-label="Поиск или добавление: размер и номер">
+      <button type="button" class="btn scan" data-scan="q" aria-label="Сканировать штрихкод костюма" title="Сканировать штрихкод костюма"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button class="btn btn-primary plus" id="add" type="submit" aria-label="Добавить" title="Добавить">+</button>
+    </form>
+    <div class="status" id="status" aria-live="polite"></div>
+    <p class="count" id="count"></p>
+    <div class="split">
+      <div class="card table-wrap" id="table"><div class="empty">Подключаюсь к базе…</div></div>
+      <section class="card hist" id="hist" aria-live="polite"></section>
+    </div>
+  </section>
+
+  <section id="view-platforms" hidden>
+    <form id="pform" class="entry" autocomplete="off">
+      <input id="pq" type="text" placeholder="Поиск или новая платформа" aria-label="Поиск или добавление платформы" maxlength="80">
+      <button class="btn btn-primary plus" id="padd" type="submit" aria-label="Добавить платформу" title="Добавить платформу">+</button>
+    </form>
+    <div class="status" id="pstatus" aria-live="polite"></div>
+    <p class="count" id="pcount"></p>
+    <div class="split">
+      <div class="card table-wrap" id="ptable"><div class="empty">Подключаюсь к базе…</div></div>
+      <section class="card hist" id="phist" aria-live="polite"></section>
+    </div>
+  </section>
+
+  <section id="view-people" hidden>
+    <form class="entry" autocomplete="off" onsubmit="return false">
+      <input id="mq" type="search" placeholder="Имя, паспорт или костюм" aria-label="Поиск пассажира">
+    </form>
+    <div class="status" id="mstatus"></div>
+    <p class="count" id="mcount"></p>
+    <div class="split">
+      <div class="card table-wrap" id="mtable"><div class="empty">Подключаюсь к базе…</div></div>
+      <section class="card hist" id="mhist" aria-live="polite"></section>
+    </div>
+  </section>
+
+  <section id="view-returns" hidden>
+    <form id="rform" class="rform" autocomplete="off" novalidate>
+      <div class="ff"><label for="rq">Костюмы, которые вернулись в офис</label><div class="withscan"><input id="rq" type="text" placeholder="XL 123456, M 9" spellcheck="false"><button type="button" class="btn scan" data-scan="rq" aria-label="Сканировать штрихкод костюма" title="Сканировать штрихкод костюма"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8" stroke="currentColor" stroke-width="1.6"/></svg></button></div></div>
+      <div class="ff"><label for="rdate">Дата</label><input id="rdate" type="date"></div>
+      <div class="ff"><label for="rtime">Время</label><input id="rtime" type="time"></div>
+      <button class="btn btn-primary rbtn" id="radd" type="submit">Вернуть</button>
+    </form>
+    <div class="status" id="rstatus" aria-live="polite"></div>
+    <h2 class="sub">Не в офисе <span class="n" id="routN"></span></h2>
+    <div class="card table-wrap" id="rout"><div class="empty">Подключаюсь к базе…</div></div>
+    <h2 class="sub">Возвраты <span class="n" id="rlogN"></span></h2>
+    <div class="card table-wrap" id="rlog"></div>
+  </section>
+
+  <section id="view-flights" hidden>
+    <form id="fform" class="fform" autocomplete="off" novalidate>
+      <div class="ff"><label for="fnum">Номер</label><input id="fnum" type="text" placeholder="Например 1234" maxlength="20"></div>
+      <div class="ff"><label for="fpf">Платформа</label><select id="fpf"></select></div>
+      <div class="ff"><label for="fdate">Дата</label><input id="fdate" type="date"></div>
+      <div class="ff"><label for="ftime">Время</label><input id="ftime" type="time"></div>
+      <button class="btn btn-primary plus" id="fadd" type="submit" aria-label="Добавить полёт" title="Добавить полёт">+</button>
+    </form>
+    <div class="status" id="fstatus" aria-live="polite"></div>
+    <p class="count" id="fcount"></p>
+    <div class="card table-wrap" id="ftable"><div class="empty">Подключаюсь к базе…</div></div>
+  </section>
+
+  <section id="view-flight" hidden>
+    <a href="#flights" class="back">← Полёты</a>
+    <div id="fhead"></div>
+    <form id="xform" class="xform" autocomplete="off" novalidate>
+      <div class="ff"><label for="xname">Имя пассажира</label><input id="xname" type="text" placeholder="Иванов Иван" maxlength="120"></div>
+      <div class="ff"><label for="xpass">Номер паспорта (необязательно)</label><input id="xpass" type="text" placeholder="4510 123456" maxlength="30"></div>
+      <div class="ff ac"><label for="xsuit">Костюм</label>
+        <div class="withscan"><input id="xsuit" type="text" placeholder="XL 123456" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="xsug" autocomplete="off" spellcheck="false"><button type="button" class="btn scan" data-scan="xsuit" aria-label="Сканировать штрихкод костюма" title="Сканировать штрихкод костюма"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 8v8M10 8v8M12.5 8v8M15 8v8M17 8v8" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+        <div class="sug" id="xsug" role="listbox" hidden></div></div>
+      <button class="btn btn-primary plus" id="xadd" type="submit" aria-label="Добавить пассажира" title="Добавить пассажира">+</button>
+      <button class="btn xcancel" id="xcancel" type="button" hidden>Отмена</button>
+    </form>
+    <div class="status" id="xstatus" aria-live="polite"></div>
+    <p class="count" id="xcount"></p>
+    <div class="card table-wrap" id="xtable"></div>
+  </section>
+  <div class="scanmodal login" id="login" hidden>
+    <form class="scanbox loginbox" id="loginForm" novalidate>
+      <div class="scanhead"><h2>Вход в базу</h2></div>
+      <div id="loginBody">
+        <div class="ff"><label for="lemail">Email</label><input id="lemail" type="email" autocomplete="username" required></div>
+        <div class="ff"><label for="lpass">Пароль</label><input id="lpass" type="password" autocomplete="current-password" required></div>
+        <p class="smsg err" id="lerr"></p>
+        <button class="btn btn-primary" type="submit" id="lbtn">Войти</button>
+      </div>
+    </form>
+  </div>
+  <div class="scanmodal" id="backup" hidden>
+    <div class="scanbox" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+      <div class="scanhead"><h2 id="backupTitle">Копия базы</h2><button type="button" class="del" id="backupX" aria-label="Закрыть" title="Закрыть">×</button></div>
+      <div id="backupBody" class="bkbody">
+        <p class="smsg">База хранится в этом телефоне. Сохраняйте копию в файл, чтобы не потерять данные и переносить их на другой телефон.</p>
+        <p class="smsg" id="bkStat"></p>
+        <div class="sbtns">
+          <button type="button" class="btn btn-primary" id="bkSave">Сохранить копию в файл</button>
+          <button type="button" class="btn" id="bkLoad">Загрузить копию из файла</button>
+        </div>
+        <input type="file" id="bkFile" accept="application/json,.json,text/plain" hidden>
+        <p class="smsg" id="bkMsg"></p>
+      </div>
+    </div>
+  </div>
+  <div class="scanmodal" id="scanModal" hidden>
+    <div class="scanbox" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+      <div class="scanhead"><h2 id="scanTitle">Сканер штрихкода</h2><button type="button" class="del" id="scanX" aria-label="Закрыть сканер" title="Закрыть">×</button></div>
+      <div id="scanBody"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const SIZE_RE = /(?:^|[\s.,:;\-\/])(XXX|XX|XL|XS|S|M|L)(?=$|[\s.,:;\-\/]|\d)/i;
+const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XX', 'XXX'];
+// ---- Сортировка таблиц: нажатие на заголовок, повторное нажатие меняет направление
+const SORT_DEFAULTS = { onpf: { k: 'size', d: 1 }, people: { k: 'name', d: 1 }, puse: { k: 'when', d: -1 }, away: { k: 'platform', d: 1 }, rlog: { k: 'when', d: -1 }, suits: { k: 'size', d: 1 }, platforms: { k: 'name', d: 1 }, flights: { k: 'when', d: 1 }, pax: { k: 'order', d: 1 }, hist: { k: 'when', d: -1 } };
+let sorts = { ...SORT_DEFAULTS };
+try { Object.assign(sorts, JSON.parse(localStorage.getItem('sorts2') || '{}')); } catch {}
+const coll = new Intl.Collator('ru', { numeric: true, sensitivity: 'base' });
+const sizeRank = (z) => { const i = SIZE_ORDER.indexOf(z); return i < 0 ? 99 : i; };
+const cmpSuit = (a, b) => (!a) - (!b) || (a && b ? sizeRank(a.size) - sizeRank(b.size) || coll.compare(a.serial_number, b.serial_number) : 0);
+function sortBy(table, rows, keys) {
+  const { k, d } = sorts[table];
+  const cmp = keys[k] || keys[SORT_DEFAULTS[table].k];
+  return rows.slice().sort((a, b) => cmp(a, b) * d);
+}
+function th(table, key, label, cls = '') {
+  const on = sorts[table].k === key;
+  return `<th class="${cls}" aria-sort="${on ? (sorts[table].d > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth ${on ? 'on' : ''}" data-t="${table}" data-k="${key}">${label}<span class="arr" aria-hidden="true">${on ? (sorts[table].d > 0 ? '▲' : '▼') : '↕'}</span></button></th>`;
+}
+function wireSort(container, rerender) {
+  container.querySelectorAll('.sorth').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const t = b.dataset.t, k = b.dataset.k;
+    sorts[t] = sorts[t].k === k ? { k, d: -sorts[t].d } : { k, d: 1 };
+    try { localStorage.setItem('sorts2', JSON.stringify(sorts)); } catch {}
+    rerender();
+  }));
+}
+// Иконка размера: цветная плашка с буквами, свой цвет для каждого размера
+const sizeTag = (size, small) => `<span class="tag sz-${esc(size)}${small ? ' tag-sm' : ''}" role="img" aria-label="Размер ${esc(size)}">${esc(size)}</span>`;
+let selSuit = null; // костюм, чья история показана во второй таблице
+let returns = [], rLoaded = false; // возвраты костюмов в офис
+// ---- Где костюм: полёт уносит его на платформу, возврат приносит обратно в офис.
+// События костюма: выдача в полёте (время вылета) и возврат (время возврата). Положение = последнее событие к моменту t.
+const nowStamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const flightStamp = (f) => f.date + 'T' + f.time;
+function suitEvents(sid, skipFlight) {
+  const ev = [];
+  for (const x of passengers) {
+    if (x.suit !== sid || x.flight === skipFlight) continue;
+    const f = flights.find((y) => y.id === x.flight);
+    if (f) ev.push({ t: flightStamp(f), kind: 'flight', f, x });
+  }
+  for (const rt of returns) if (rt.suit === sid) ev.push({ t: rt.at, kind: 'return', r: rt });
+  // при равном времени возврат считается после вылета
+  return ev.sort((a, b) => a.t.localeCompare(b.t) || (a.kind === 'flight' ? -1 : 1) - (b.kind === 'flight' ? -1 : 1));
+}
+function suitAt(sid, t, skipFlight) {
+  const ev = suitEvents(sid, skipFlight).filter((e) => e.t <= t);
+  const last = ev[ev.length - 1];
+  return last && last.kind === 'flight' ? { out: true, f: last.f, x: last.x } : { out: false };
+}
+const suitNow = (sid) => suitAt(sid, nowStamp());
+const locBadge = (st) => st.out ? `<span class="loc out" title="Улетел полётом ${esc(st.f.number)}">${esc(flightPfName(st.f))}</span>` : '<span class="loc in">Офис</span>';
+let db = null, suits = [], loaded = false, loadError = '', fresh = new Set(), busy = false, note = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Уникальна пара «размер + номер»: один номер может быть в разных размерах
+const keyOf = (size, digits) => size + '_' + digits;
+const docId = (size, digits) => 's_' + keyOf(size, digits);
+const existingKeys = () => new Set(suits.map((s) => keyOf(s.size, s.serial_number)));
+let armed = null, armTimer = null; // строка, ожидающая подтверждения удаления
+
+// Одна запись: размер + цифры номера (всё остальное отбрасывается)
+function parseOne(raw) {
+  const m = raw.match(SIZE_RE);
+  const size = m ? m[1].toUpperCase() : '';
+  const start = m ? m.index + m[0].length - m[1].length : 0;
+  const digits = (m ? raw.slice(0, start) + raw.slice(start + m[1].length) : raw).replace(/\D+/g, '');
+  return { raw, size, digits };
+}
+const parseAll = (text) => text.split(/[\n;,]+/).map((t) => t.trim()).filter(Boolean).map(parseOne);
+
+function matches(text) {
+  const parts = parseAll(text);
+  if (!parts.length) return suits;
+  return suits.filter((s) => parts.some((p) => (!p.size || s.size === p.size) && (!p.digits || String(s.serial_number).includes(p.digits))));
+}
+
+function render() {
+  const text = $('q').value;
+  const table = $('table'), count = $('count'), status = $('status');
+  const parts = parseAll(text);
+  const keys = existingKeys();
+  const ready = parts.filter((p) => p.size && p.digits && !keys.has(keyOf(p.size, p.digits)));
+  $('add').disabled = busy || !ready.length || !db;
+
+  // строка подсказки
+  if (note) status.innerHTML = note;
+  else if (!parts.length) status.textContent = 'Введите размер и номер, например XL 122345, и нажмите + или Enter. Тот же текст ищет по списку.';
+  else {
+    const msgs = parts.map((p) => {
+      const label = `<strong>${esc(p.size || '?')} ${esc(p.digits || '?')}</strong>`;
+      if (!p.size && !p.digits) return '';
+      if (!p.size) return `${label}: нет размера (XS, S, M, L, XL, XX, XXX)`;
+      if (!p.digits) return `${label}: нет номера`;
+      if (keys.has(keyOf(p.size, p.digits))) return `${label}: уже в базе`;
+      return `${label}: нажмите +, чтобы добавить`;
+    }).filter(Boolean);
+    status.innerHTML = msgs.join(' · ');
+  }
+
+  renderHist();
+  if (loadError) { table.innerHTML = `<div class="empty">${esc(loadError)}</div>`; count.textContent = ''; return; }
+  if (!loaded) { table.innerHTML = `<div class="empty">Загружаю костюмы…</div>`; count.textContent = ''; return; }
+  if (!suits.length) { table.innerHTML = `<div class="empty">В базе пока нет костюмов. Введите первый в поле выше.</div>`; count.textContent = ''; return; }
+  const rows = sortBy('suits', matches(text), {
+    size: (a, b) => cmpSuit(a, b),
+    number: (a, b) => coll.compare(a.serial_number, b.serial_number) || sizeRank(a.size) - sizeRank(b.size),
+    added: (a, b) => (a.created_at || '').localeCompare(b.created_at || ''),
+    where: (a, b) => { const A = suitNow(a.id), B = suitNow(b.id); return A.out - B.out || (A.out ? coll.compare(flightPfName(A.f), flightPfName(B.f)) : 0) || cmpSuit(a, b); },
+  });
+  const bySize = SIZE_ORDER.map((z) => [z, suits.filter((s) => s.size === z).length]).filter(([, n]) => n);
+  count.innerHTML = `<span>${parts.length ? `Найдено: ${rows.length} из ${suits.length}` : `Всего: ${suits.length}`}</span>`
+    + bySize.map(([z, n]) => `<span class="chip" title="${esc(z)}: ${n}">${sizeTag(z, true)}<b>${n}</b></span>`).join('')
+    + (() => { const out = suits.filter((x) => suitNow(x.id).out).length; return `<span class="locs"><span class="loc in">Офис ${suits.length - out}</span>${out ? `<span class="loc out">На платформах ${out}</span>` : ''}</span>`; })();
+  if (!rows.length) { table.innerHTML = `<div class="empty">Ничего не найдено.</div>`; return; }
+  table.innerHTML = `<table>
+    <thead><tr>${th('suits', 'size', 'Размер')}${th('suits', 'number', 'Номер')}${th('suits', 'where', 'Где')}${th('suits', 'added', 'Добавлен', 'acol')}<th></th></tr></thead>
+    <tbody>${rows.map((s) => `<tr data-sid="${esc(s.id)}" tabindex="0" title="Показать историю" aria-selected="${s.id === selSuit}" class="${fresh.has(s.id) ? 'fresh' : ''} ${s.id === selSuit ? 'sel' : ''}">
+      <td class="icon-cell">${sizeTag(s.size)}</td><td class="sn">${esc(s.serial_number)}</td>
+      <td>${locBadge(suitNow(s.id))}</td>
+      <td class="acol">${s.created_at ? esc(new Date(s.created_at).toLocaleDateString('ru-RU')) + ' <span class="time">' + esc(new Date(s.created_at).toLocaleTimeString('ru-RU', { timeStyle: 'short' })) + '</span>' : '—'}</td>
+      <td class="del-cell"><button type="button" class="del ${armed === s.id ? 'armed' : ''}" data-id="${esc(s.id)}"
+        aria-label="Удалить ${esc(s.size)} ${esc(s.serial_number)}" title="Удалить">${armed === s.id ? 'Удалить?' : '×'}</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); onDelete(b.dataset.id); }));
+  table.querySelectorAll('tr[data-sid]').forEach((tr) => {
+    const pick = () => selectSuit(tr.dataset.sid);
+    tr.addEventListener('click', pick);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) pick(); });
+  });
+  wireSort(table, render);
+}
+
+// ---------- История костюма: вторая таблица ----------
+function selectSuit(id) {
+  selSuit = selSuit === id ? null : id; // повторное нажатие закрывает историю
+  render();
+  if (selSuit && window.matchMedia('(max-width: 860px)').matches) $('hist').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function renderHist() {
+  const box = $('hist');
+  const s = selSuit && suits.find((x) => x.id === selSuit);
+  if (!s) {
+    if (selSuit && loaded) selSuit = null; // костюм удалён
+    box.innerHTML = `<div class="hist-head"><h2>История костюма</h2></div><div class="empty">Нажмите на костюм в списке, чтобы увидеть, в каких полётах и у кого он был.</div>`;
+    return;
+  }
+  const now = nowStamp();
+  const ev = suitEvents(s.id).map((e) => e.kind === 'flight'
+    ? { ...e, num: e.f.number, pf: flightPfName(e.f), name: e.x.name }
+    : { ...e, num: 'Возврат', pf: e.r.from_platform || '', name: '' });
+  const when = (a, b) => a.t.localeCompare(b.t);
+  const rows = sortBy('hist', ev, {
+    when,
+    number: (a, b) => coll.compare(a.num, b.num) || when(a, b),
+    platform: (a, b) => coll.compare(a.pf, b.pf) || when(a, b),
+    name: (a, b) => coll.compare(a.name, b.name) || when(a, b),
+  });
+  const st = suitNow(s.id);
+  const nFl = ev.filter((e) => e.kind === 'flight').length, nRt = ev.length - nFl;
+  const next = ev.filter((e) => e.kind === 'flight' && e.t > now).sort(when)[0];
+  const fmt = (t) => `${new Date(t.slice(0, 10) + 'T00:00').toLocaleDateString('ru-RU')} ${t.slice(11)}`;
+  box.innerHTML = `<div class="hist-head">
+      <h2>${sizeTag(s.size, true)}<span class="sn">${esc(s.serial_number)}</span> ${locBadge(st)}</h2>
+      <span class="meta">${st.out ? `Улетел ${esc(fmt(flightStamp(st.f)))} полётом ${esc(st.f.number)}, ещё не вернулся · ` : ''}Вылетов: ${nFl} · Возвратов: ${nRt}${next ? ' · ближайший вылет ' + esc(fmt(next.t)) : ''}</span>
+      <button type="button" class="del x" id="histClose" aria-label="Закрыть историю" title="Закрыть">×</button>
+    </div>
+    ${ev.length ? `<div class="table-wrap"><table>
+      <thead><tr>${th('hist', 'when', 'Дата')}${th('hist', 'number', 'Событие')}${th('hist', 'platform', 'Платформа', 'hcol')}${th('hist', 'name', 'Пассажир')}</tr></thead>
+      <tbody>${rows.map((e) => e.kind === 'flight' ? `<tr data-fid="${esc(e.f.id)}" tabindex="0" title="Открыть полёт" class="${e.t < now ? 'past' : ''}">
+        <td>${esc(new Date(e.f.date + 'T00:00').toLocaleDateString('ru-RU'))} <span class="htime">${esc(e.f.time)}</span></td>
+        <td class="fnum">✈ ${esc(e.f.number)}<span class="hm">${esc(e.pf)}</span></td>
+        <td class="pname hcol">${esc(e.pf)}</td>
+        <td class="wrap"><span class="pname">${esc(e.x.name)}</span>${e.x.passport ? `<span class="hm sn" style="display:block">${esc(e.x.passport)}</span>` : ''}</td>
+      </tr>` : `<tr class="${e.t < now ? 'past' : ''}">
+        <td>${esc(fmt(e.t).split(' ')[0])} <span class="htime">${esc(e.t.slice(11))}</span></td>
+        <td class="ev-ret">↩ Возврат в офис<span class="hm">${esc(e.pf ? 'с ' + e.pf : '')}</span></td>
+        <td class="hcol s-muted">${esc(e.pf ? 'с ' + e.pf : '—')}</td>
+        <td class="s-muted">—</td>
+      </tr>`).join('')}</tbody></table></div>`
+    : '<div class="empty">Этот костюм ещё не выдавали ни в одном полёте. Он в офисе.</div>'}`;
+  $('histClose').addEventListener('click', () => { selSuit = null; render(); });
+  box.querySelectorAll('tr[data-fid]').forEach((tr) => {
+    const open = () => { location.hash = 'flight-' + tr.dataset.fid; };
+    tr.addEventListener('click', open);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) open(); });
+  });
+  wireSort(box, renderHist);
+}
+
+// Удаление в два нажатия: × → «Удалить?» → удалено (через 4 с без нажатия отменяется)
+async function onDelete(id) {
+  const s = suits.find((x) => x.id === id);
+  if (!s || !db) return;
+  if (armed !== id) {
+    armed = id; clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armed = null; render(); }, 4000);
+    render(); return;
+  }
+  armed = null; clearTimeout(armTimer);
+  try {
+    await db.collection('suits').doc(id).delete();
+    note = `Удалено: <strong>${esc(s.size)} ${esc(s.serial_number)}</strong>`;
+  } catch (err) {
+    note = err && err.code === 'permission_denied'
+      ? 'У вас нет прав на удаление. Попросите владельца дать доступ на редактирование.'
+      : 'Не удалось удалить. Проверьте соединение и попробуйте ещё раз.';
+  }
+  render();
+}
+
+$('q').addEventListener('input', () => { note = null; render(); });
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  const keys = existingKeys();
+  const seen = new Set();
+  const ready = parseAll($('q').value).filter((p) => {
+    const id = keyOf(p.size, p.digits);
+    if (!p.size || !p.digits || keys.has(id) || seen.has(id)) return false;
+    seen.add(id); return true;
+  });
+  if (!ready.length) return;
+  if (!db) { note = 'Не удалось сохранить: база недоступна. Войдите в claude.ai и откройте страницу снова.'; render(); return; }
+  busy = true; render();
+  const added = [];
+  try {
+    for (const p of ready) {
+      const ref = db.collection('suits').doc(docId(p.size, p.digits));
+      if ((await ref.get()).exists) continue;
+      await ref.set({ serial_number: p.digits, size: p.size, created_at: new Date().toISOString() });
+      added.push(p); fresh.add(docId(p.size, p.digits));
+    }
+    $('q').value = '';
+    note = added.length ? 'Добавлено: ' + added.map((p) => `<strong>${esc(p.size)} ${esc(p.digits)}</strong>`).join(', ') : 'Эти номера уже есть в базе.';
+  } catch (err) {
+    note = err && err.code === 'permission_denied'
+      ? 'У вас нет прав на добавление. Попросите владельца дать доступ на редактирование.'
+      : `Сохранено ${added.length} из ${ready.length}. Проверьте соединение и нажмите + ещё раз.`;
+  } finally { busy = false; render(); $('q').focus(); }
+});
+render();
+
+// ---------- Платформы (отдельная страница, с костюмами не связана) ----------
+let platforms = [], pLoaded = false, pError = '', pNote = null, pBusy = false, pFresh = new Set();
+const normName = (t) => t.replace(/\s+/g, ' ').trim();
+
+function renderPlatforms() {
+  const text = normName($('pq').value);
+  const low = text.toLowerCase();
+  const exists = !!text && platforms.some((p) => p.name.toLowerCase() === low);
+  $('padd').disabled = pBusy || !text || exists || !db;
+  const status = $('pstatus'), table = $('ptable'), count = $('pcount');
+  if (pNote) status.innerHTML = pNote;
+  else if (!text) status.textContent = 'Введите название платформы и нажмите + или Enter. Тот же текст ищет по списку.';
+  else status.innerHTML = exists ? `<strong>${esc(text)}</strong>: уже в списке` : `<strong>${esc(text)}</strong>: нажмите +, чтобы добавить`;
+
+  if (pError) { table.innerHTML = `<div class="empty">${esc(pError)}</div>`; count.textContent = ''; return; }
+  if (!pLoaded) { table.innerHTML = `<div class="empty">Загружаю платформы…</div>`; count.textContent = ''; return; }
+  if (!platforms.length) { table.innerHTML = `<div class="empty">Платформ пока нет. Введите первую в поле выше.</div>`; count.textContent = ''; return; }
+  const onPf = suitsOnPlatforms();
+  const nOn = (p) => (onPf.get(p.id) || []).length;
+  const rows = sortBy('platforms', low ? platforms.filter((p) => p.name.toLowerCase().includes(low)) : platforms, {
+    name: (a, b) => coll.compare(a.name, b.name),
+    added: (a, b) => (a.created_at || '').localeCompare(b.created_at || ''),
+    suits: (a, b) => nOn(a) - nOn(b) || coll.compare(a.name, b.name),
+  });
+  count.textContent = low ? `Найдено: ${rows.length} из ${platforms.length}` : `Всего: ${platforms.length}`;
+  if (!rows.length) { table.innerHTML = `<div class="empty">Ничего не найдено.</div>`; return; }
+  table.innerHTML = `<table>
+    <thead><tr>${th('platforms', 'name', 'Платформа')}${th('platforms', 'suits', 'Костюмов')}${th('platforms', 'added', 'Добавлена', 'pcol2')}<th></th></tr></thead>
+    <tbody>${rows.map((p) => `<tr data-pf="${esc(p.id)}" tabindex="0" title="Показать костюмы на платформе" class="${pFresh.has(p.id) ? 'fresh' : ''} ${p.id === selPf ? 'sel' : ''}">
+      <td class="pname">${esc(p.name)}</td>
+      <td>${nOn(p) ? `<span class="loc out">${nOn(p)}</span>` : '<span class="zero">0</span>'}</td>
+      <td class="pcol2">${p.created_at ? esc(new Date(p.created_at).toLocaleDateString('ru-RU')) : '—'}</td>
+      <td class="del-cell"><button type="button" class="del ${armed === 'pf:' + p.id ? 'armed' : ''}" data-id="${esc(p.id)}"
+        aria-label="Удалить ${esc(p.name)}" title="Удалить">${armed === 'pf:' + p.id ? 'Удалить?' : '×'}</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); deletePlatform(b.dataset.id); }));
+  table.querySelectorAll('tr[data-pf]').forEach((tr) => {
+    const pick = () => { selPf = selPf === tr.dataset.pf ? null : tr.dataset.pf; renderPlatforms();
+      if (selPf && window.matchMedia('(max-width: 860px)').matches) $('phist').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    tr.addEventListener('click', pick);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) pick(); });
+  });
+  wireSort(table, renderPlatforms);
+  renderPfSuits(onPf);
+}
+
+// ---------- Костюмы на платформе: вторая таблица ----------
+let selPf = null;
+// platformId -> [{ s, st }] — костюмы, которые сейчас на платформе (улетели туда и ещё не вернулись)
+function suitsOnPlatforms() {
+  const map = new Map();
+  if (!loaded || !fLoaded || !xLoaded || !rLoaded) return map;
+  for (const s of suits) {
+    const st = suitNow(s.id);
+    if (!st.out) continue;
+    const k = st.f.platform;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push({ s, st });
+  }
+  return map;
+}
+function renderPfSuits(onPf) {
+  const box = $('phist');
+  const p = selPf && platforms.find((x) => x.id === selPf);
+  if (!p) {
+    if (selPf && pLoaded) selPf = null;
+    box.innerHTML = `<div class="hist-head"><h2>Костюмы на платформе</h2></div><div class="empty">Нажмите на платформу в списке, чтобы увидеть, какие костюмы сейчас там.</div>`;
+    return;
+  }
+  const ready = loaded && fLoaded && xLoaded && rLoaded;
+  const list = sortBy('onpf', onPf.get(p.id) || [], {
+    size: (a, b) => cmpSuit(a.s, b.s),
+    when: (a, b) => flightStamp(a.st.f).localeCompare(flightStamp(b.st.f)) || cmpSuit(a.s, b.s),
+    name: (a, b) => coll.compare(a.st.x.name, b.st.x.name) || cmpSuit(a.s, b.s),
+  });
+  const bySize = SIZE_ORDER.map((z) => [z, list.filter((a) => a.s.size === z).length]).filter(([, n]) => n);
+  box.innerHTML = `<div class="hist-head">
+      <h2><span class="pname">${esc(p.name)}</span></h2>
+      <span class="meta">${ready ? `Сейчас костюмов: ${list.length}` : 'Загружаю…'}</span>
+      ${bySize.length ? `<span class="pchips">${bySize.map(([z, n]) => `<span class="chip">${sizeTag(z, true)}<b>${n}</b></span>`).join('')}</span>` : ''}
+      <button type="button" class="del x" id="pfClose" aria-label="Закрыть" title="Закрыть">×</button>
+    </div>
+    ${list.length ? `<div class="table-wrap"><table>
+      <thead><tr>${th('onpf', 'size', 'Костюм')}${th('onpf', 'when', 'Прилетел')}${th('onpf', 'name', 'Пассажир', 'rcol')}<th></th></tr></thead>
+      <tbody>${list.map((a) => `<tr>
+        <td><span class="suitcell">${sizeTag(a.s.size, true)}<span class="sn">${esc(a.s.serial_number)}</span></span></td>
+        <td class="wrap"><a class="fnum" href="#flight-${esc(a.st.f.id)}">✈ ${esc(a.st.f.number)}</a><span class="sub-l">${esc(fmtStamp(flightStamp(a.st.f)))}</span><span class="rm">${esc(a.st.x.name)}</span></td>
+        <td class="rcol pname">${esc(a.st.x.name)}</td>
+        <td class="del-cell"><button type="button" class="rgo" data-sid="${esc(a.s.id)}">Вернуть</button></td>
+      </tr>`).join('')}</tbody></table></div>`
+    : `<div class="empty">${ready ? 'На этой платформе сейчас нет костюмов.' : 'Загружаю…'}</div>`}`;
+  $('pfClose').addEventListener('click', () => { selPf = null; renderPlatforms(); });
+  box.querySelectorAll('.rgo').forEach((b) => b.addEventListener('click', async () => {
+    setReturnNow(); // возврат сейчас
+    await doReturn([b.dataset.sid]);
+    pNote = rNote; renderPlatforms();
+  }));
+  wireSort(box, renderPlatforms);
+}
+
+async function deletePlatform(id) {
+  const p = platforms.find((x) => x.id === id);
+  if (!p || !db) return;
+  if (armed !== 'pf:' + id) {
+    armed = 'pf:' + id; clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armed = null; renderPlatforms(); }, 4000);
+    renderPlatforms(); return;
+  }
+  armed = null; clearTimeout(armTimer);
+  try { await db.collection('platforms').doc(id).delete(); pNote = `Удалена: <strong>${esc(p.name)}</strong>`; }
+  catch (err) { pNote = err && err.code === 'permission_denied' ? 'У вас нет прав на удаление. Попросите владельца дать доступ на редактирование.' : 'Не удалось удалить. Проверьте соединение и попробуйте ещё раз.'; }
+  renderPlatforms();
+}
+
+$('pq').addEventListener('input', () => { pNote = null; renderPlatforms(); });
+$('pform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = normName($('pq').value);
+  if (pBusy || !name || platforms.some((p) => p.name.toLowerCase() === name.toLowerCase())) return;
+  if (!db) { pNote = 'Не удалось сохранить: база недоступна. Войдите в claude.ai и откройте страницу снова.'; renderPlatforms(); return; }
+  pBusy = true; renderPlatforms();
+  try {
+    const ref = await db.collection('platforms').add({ name, created_at: new Date().toISOString() });
+    pFresh.add(ref.id); $('pq').value = ''; pNote = `Добавлена: <strong>${esc(name)}</strong>`;
+  } catch (err) {
+    pNote = err && err.code === 'permission_denied' ? 'У вас нет прав на добавление. Попросите владельца дать доступ на редактирование.' : 'Не удалось добавить. Проверьте соединение и попробуйте ещё раз.';
+  } finally { pBusy = false; renderPlatforms(); $('pq').focus(); }
+});
+renderPlatforms();
+
+// ---------- Полёты ----------
+let flights = [], fLoaded = false, fError = '', fNote = null, fBusy = false, fFresh = new Set();
+const pad = (n) => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const normNum = (t) => t.replace(/\s+/g, ' ').trim().toUpperCase();
+const flightPfName = (f) => (platforms.find((p) => p.id === f.platform) || {}).name || f.platform_name || '—';
+$('fdate').value = todayStr();
+
+function fillPlatformSelect() {
+  const sel = $('fpf'), keep = sel.value;
+  sel.innerHTML = platforms.length
+    ? '<option value="">Выберите платформу</option>' + platforms.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
+    : '<option value="">Нет платформ</option>';
+  if (platforms.some((p) => p.id === keep)) sel.value = keep;
+}
+
+function flightProblem() {
+  const num = normNum($('fnum').value), pf = $('fpf').value, date = $('fdate').value, time = $('ftime').value;
+  if (!num) return 'Введите номер полёта.';
+  if (!platforms.length) return 'Сначала добавьте платформу на странице <a href="#platforms">Платформы</a>.';
+  if (!pf) return 'Выберите платформу.';
+  if (!date) return 'Укажите дату (сейчас показаны все даты).';
+  if (!time) return 'Укажите время.';
+  if (flights.some((f) => f.number === num && f.date === date)) return `Полёт <strong>${esc(num)}</strong> на ${esc(new Date(date + 'T00:00').toLocaleDateString('ru-RU'))} уже есть.`;
+  return '';
+}
+
+function renderFlights() {
+  fillPlatformSelect();
+  const problem = flightProblem();
+  $('fadd').disabled = fBusy || !!problem || !db;
+  const status = $('fstatus'), table = $('ftable'), count = $('fcount');
+  const typed = $('fnum').value.trim();
+  status.innerHTML = fNote || (typed || !platforms.length ? (problem || 'Нажмите +, чтобы добавить полёт.') : 'Заполните номер, платформу, дату и время и нажмите +. Номер также ищет по списку.');
+
+  if (fError) { table.innerHTML = `<div class="empty">${esc(fError)}</div>`; count.textContent = ''; return; }
+  if (!fLoaded) { table.innerHTML = `<div class="empty">Загружаю полёты…</div>`; count.textContent = ''; return; }
+  const q = normNum(typed);
+  const day = $('fdate').value; // список показывает полёты выбранной даты; пустая дата — все
+  const dayLabel = day ? new Date(day + 'T00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' }) : '';
+  const ofDay = day ? flights.filter((f) => f.date === day) : flights;
+  const when = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+  const rows = sortBy('flights', q ? ofDay.filter((f) => f.number.includes(q)) : ofDay, {
+    when,
+    number: (a, b) => coll.compare(a.number, b.number) || when(a, b),
+    platform: (a, b) => coll.compare(flightPfName(a), flightPfName(b)) || when(a, b),
+    pax: (a, b) => paxOf(a.id).length - paxOf(b.id).length || when(a, b),
+  });
+  count.innerHTML = (day ? `<strong>${esc(dayLabel)}</strong>: ` : 'Все даты: ')
+    + (q ? `найдено ${rows.length} из ${ofDay.length}` : `${ofDay.length} пол.`)
+    + ` · <a href="#flights" id="fall">${day ? 'показать все даты' : 'только сегодня'}</a>`;
+  $('fall').addEventListener('click', (e) => { e.preventDefault(); $('fdate').value = day ? '' : todayStr(); fNote = null; renderFlights(); });
+  if (!rows.length) { table.innerHTML = `<div class="empty">${q ? 'Полётов с таким номером' : 'Полётов'} ${day ? 'на эту дату ' : ''}нет. Заполните поля и нажмите +, чтобы добавить.</div>`; return; }
+  const now = todayStr() + 'T' + pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
+  table.innerHTML = `<table>
+    <thead><tr>${th('flights', 'when', 'Дата')}<th class="tcol">Время</th>${th('flights', 'number', 'Номер')}${th('flights', 'platform', 'Платформа')}${th('flights', 'pax', 'Пасс.')}<th></th></tr></thead>
+    <tbody>${rows.map((f) => `<tr data-fid="${esc(f.id)}" tabindex="0" class="${fFresh.has(f.id) ? 'fresh' : ''} ${(f.date + 'T' + f.time) < now ? 'past' : ''}">
+      <td>${esc(new Date(f.date + 'T00:00').toLocaleDateString('ru-RU'))}<span class="tm"> ${esc(f.time)}</span>${f.date === todayStr() ? '<span class="today">сегодня</span>' : ''}</td>
+      <td class="tcol">${esc(f.time)}</td>
+      <td class="fnum">${esc(f.number)}</td>
+      <td class="pname">${esc(flightPfName(f))}</td>
+      <td class="idx">${paxOf(f.id).length ? paxOf(f.id).length + ' пасс.' : ''}</td>
+      <td class="del-cell"><button type="button" class="del ${armed === 'fl:' + f.id ? 'armed' : ''}" data-id="${esc(f.id)}"
+        aria-label="Удалить полёт ${esc(f.number)}" title="Удалить">${armed === 'fl:' + f.id ? 'Удалить?' : '×'}</button></td>
+    </tr>`).join('')}</tbody></table>`;
+  table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); deleteFlight(b.dataset.id); }));
+  table.querySelectorAll('tr[data-fid]').forEach((tr) => {
+    const open = () => { location.hash = 'flight-' + tr.dataset.fid; };
+    tr.addEventListener('click', open);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) open(); });
+  });
+  wireSort(table, renderFlights);
+}
+
+async function deleteFlight(id) {
+  const f = flights.find((x) => x.id === id);
+  if (!f || !db) return;
+  if (armed !== 'fl:' + id) {
+    armed = 'fl:' + id; clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armed = null; renderFlights(); }, 4000);
+    renderFlights(); return;
+  }
+  armed = null; clearTimeout(armTimer);
+  try {
+    for (const x of paxOf(id)) await db.collection('passengers').doc(x.id).delete();
+    await db.collection('flights').doc(id).delete(); fNote = `Удалён полёт <strong>${esc(f.number)}</strong>`; }
+  catch (err) { fNote = err && err.code === 'permission_denied' ? 'У вас нет прав на удаление. Попросите владельца дать доступ на редактирование.' : 'Не удалось удалить. Проверьте соединение и попробуйте ещё раз.'; }
+  renderFlights();
+}
+
+['fnum', 'fpf', 'fdate', 'ftime'].forEach((id) => $(id).addEventListener('input', () => { fNote = null; renderFlights(); }));
+$('fform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (fBusy || flightProblem()) { fNote = null; renderFlights(); return; }
+  if (!db) { fNote = 'Не удалось сохранить: база недоступна. Войдите в claude.ai и откройте страницу снова.'; renderFlights(); return; }
+  const pf = platforms.find((p) => p.id === $('fpf').value);
+  const doc = { number: normNum($('fnum').value), platform: pf.id, platform_name: pf.name, date: $('fdate').value, time: $('ftime').value, created_at: new Date().toISOString() };
+  fBusy = true; renderFlights();
+  try {
+    const ref = await db.collection('flights').add(doc);
+    fFresh.add(ref.id); $('fnum').value = ''; $('ftime').value = '';
+    fNote = `Добавлен полёт <strong>${esc(doc.number)}</strong>: ${esc(pf.name)}, ${esc(new Date(doc.date + 'T00:00').toLocaleDateString('ru-RU'))} ${esc(doc.time)}`;
+  } catch (err) {
+    fNote = err && err.code === 'permission_denied' ? 'У вас нет прав на добавление. Попросите владельца дать доступ на редактирование.' : 'Не удалось добавить. Проверьте соединение и попробуйте ещё раз.';
+  } finally { fBusy = false; renderFlights(); $('fnum').focus(); }
+});
+renderFlights();
+
+// ---------- Полёт: пассажиры ----------
+let passengers = [], xLoaded = false, xNote = null, xBusy = false, xFresh = new Set(), openFlight = null;
+let editPax = null; // id пассажира, который сейчас редактируется
+const paxOf = (fid) => passengers.filter((x) => x.flight === fid);
+const normPass = (t) => t.replace(/\s+/g, ' ').trim().toUpperCase();
+const suitLabel = (s) => `${s.size} · ${s.serial_number}`;
+
+// ---- Костюм: строка ввода с подсказками (размер + цифры номера, как в поиске костюмов)
+let sugList = [], sugHl = -1, sugOpen = false;
+const takenIn = (fid) => new Set(paxOf(fid).filter((x) => x.id !== editPax).map((x) => x.suit).filter(Boolean));
+// Точное совпадение текста с костюмом из базы: «XL 123456», «123456 xl», «xl123456»
+function resolveSuit() {
+  const p = parseOne($('xsuit').value);
+  if (!p.size || !p.digits) return null;
+  return suits.find((s) => s.size === p.size && s.serial_number === p.digits) || null;
+}
+// Почему костюм нельзя выдать в этом полёте: уже выдан здесь или к моменту вылета не вернулся с платформы
+function suitBlock(fid, sid) {
+  if (takenIn(fid).has(sid)) return 'уже в этом полёте';
+  const f = flights.find((y) => y.id === fid);
+  if (!f) return '';
+  const st = suitAt(sid, flightStamp(f), fid);
+  return st.out ? `на ${flightPfName(st.f)} с полёта ${st.f.number}, не вернулся` : '';
+}
+function suitMatches(fid) {
+  const text = $('xsuit').value.trim();
+  const p = parseOne(text);
+  return suits
+    .filter((s) => (!p.size || s.size === p.size) && (!p.digits || s.serial_number.includes(p.digits)))
+    .map((s) => ({ s, why: suitBlock(fid, s.id), digits: p.digits }))
+    .map((m) => ({ ...m, taken: !!m.why }))
+    .sort((a, b) => (a.taken - b.taken) || (SIZE_ORDER.indexOf(a.s.size) - SIZE_ORDER.indexOf(b.s.size)) || a.s.serial_number.localeCompare(b.s.serial_number))
+    .slice(0, 30);
+}
+function renderSug() {
+  const box = $('xsug'), input = $('xsuit');
+  if (!sugOpen || !openFlight) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
+  sugList = suitMatches(openFlight);
+  if (sugHl >= sugList.length) sugHl = sugList.length - 1;
+  const exact = resolveSuit(); // уже введён ровно один костюм — подсказка не нужна
+  if (exact && sugList.length === 1 && sugList[0].s.id === exact.id) { box.hidden = true; input.setAttribute('aria-expanded', 'false'); return; }
+  box.hidden = false; input.setAttribute('aria-expanded', 'true');
+  if (!suits.length) { box.innerHTML = '<div class="sug-empty">В базе нет костюмов. Добавьте их на вкладке «Костюмы».</div>'; return; }
+  if (!sugList.length) { box.innerHTML = '<div class="sug-empty">Нет таких костюмов в базе.</div>'; return; }
+  const hiNum = (num, d) => { const i = d ? num.indexOf(d) : -1; return i < 0 ? esc(num) : esc(num.slice(0, i)) + '<mark>' + esc(d) + '</mark>' + esc(num.slice(i + d.length)); };
+  box.innerHTML = sugList.map((m, i) => `<div class="sug-item ${i === sugHl ? 'hl' : ''} ${m.taken ? 'off' : ''}" role="option" id="xsug-${i}" data-i="${i}"
+      aria-selected="${i === sugHl}" aria-disabled="${m.taken}">${sizeTag(m.s.size, true)}<span class="sn">${hiNum(m.s.serial_number, m.digits)}</span>${m.taken ? `<span class="why">${esc(m.why)}</span>` : ''}</div>`).join('');
+  input.setAttribute('aria-activedescendant', sugHl >= 0 ? 'xsug-' + sugHl : '');
+  const hl = box.querySelector('.hl'); if (hl) hl.scrollIntoView({ block: 'nearest' });
+}
+function pickSug(i) {
+  const m = sugList[i];
+  if (!m || m.taken) return;
+  $('xsuit').value = `${m.s.size} ${m.s.serial_number}`;
+  sugOpen = false; sugHl = -1; xNote = null; renderSug(); renderFlight();
+}
+(() => {
+  const input = $('xsuit'), box = $('xsug');
+  input.addEventListener('focus', () => { sugOpen = !!input.value.trim(); renderSug(); });
+  input.addEventListener('input', () => { sugOpen = !!input.value.trim(); sugHl = 0; renderSug(); }); // пустое поле = без костюма, подсказку не открываем (стрелка вниз покажет все)
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) { sugOpen = false; renderSug(); } }, 150));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!sugOpen) { sugOpen = true; sugHl = -1; }
+      sugList = suitMatches(openFlight);
+      if (!sugList.length) return renderSug();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      sugHl = sugHl < 0 ? (step > 0 ? 0 : sugList.length - 1) : (sugHl + step + sugList.length) % sugList.length;
+      renderSug();
+    } else if (e.key === 'Enter' && sugOpen && sugHl >= 0 && sugList[sugHl]) {
+      const exact = resolveSuit();
+      if (!exact || exact.id !== sugList[sugHl].s.id) { e.preventDefault(); pickSug(sugHl); }
+      else { sugOpen = false; renderSug(); }
+    } else if (e.key === 'Escape' && sugOpen) {
+      e.preventDefault(); sugOpen = false; renderSug();
+    } else if (e.key === 'Tab' && sugOpen && sugHl >= 0 && !resolveSuit()) {
+      pickSug(sugHl);
+    }
+  });
+  box.addEventListener('mousedown', (e) => {
+    const item = e.target.closest('.sug-item');
+    if (item) { e.preventDefault(); pickSug(Number(item.dataset.i)); }
+  });
+})();
+
+const sameName = (a, b) => normName(a).toLowerCase().replace(/ё/g, 'е') === normName(b).toLowerCase().replace(/ё/g, 'е');
+// Чьё имя уже записано на этот документ (во всех полётах); пассажир, которого правим, не считается
+const passportOwner = (pass) => pass ? passengers.find((x) => x.passport === pass && x.id !== editPax) : null;
+function paxProblem(fid) {
+  const name = $('xname').value.trim(), pass = normPass($('xpass').value);
+  if (!name) return 'Введите имя пассажира. Номер паспорта можно не указывать.';
+  const owner = passportOwner(pass);
+  if (owner && !sameName(owner.name, name)) return `Паспорт <strong>${esc(pass)}</strong> уже записан на имя <strong>${esc(owner.name)}</strong>. На один документ может быть только одно имя.`;
+  if (pass && paxOf(fid).some((x) => x.passport === pass && x.id !== editPax)) return `Паспорт <strong>${esc(pass)}</strong> уже есть в этом полёте.`;
+  if ($('xsuit').value.trim()) {
+    const s = resolveSuit();
+    if (!s) return 'Костюм не найден в базе. Выберите его из подсказки или очистите поле.';
+    const why = suitBlock(fid, s.id);
+    if (why) return `Костюм <strong>${esc(s.size)} ${esc(s.serial_number)}</strong> нельзя выдать: ${esc(why)}.${why.includes('не вернулся') ? ' Отметьте его возврат на вкладке «Возврат».' : ''}`;
+  }
+  return '';
+}
+
+function renderFlight() {
+  const fid = openFlight;
+  if (!fid) return;
+  const f = flights.find((x) => x.id === fid);
+  const head = $('fhead');
+  if (!f) {
+    head.innerHTML = `<div class="empty">${fLoaded ? 'Полёт не найден: возможно, его удалили.' : 'Загружаю полёт…'}</div>`;
+    $('xform').hidden = true; $('xstatus').textContent = ''; $('xcount').textContent = ''; $('xtable').innerHTML = '';
+    return;
+  }
+  $('xform').hidden = false;
+  head.innerHTML = `<div class="fh"><h1>Полёт ${esc(f.number)}</h1>
+    <span class="meta"><strong>${esc(flightPfName(f))}</strong> · ${esc(new Date(f.date + 'T00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }))} · <strong>${esc(f.time)}</strong></span></div>`;
+  if (editPax && !paxOf(fid).some((x) => x.id === editPax)) { // пассажира удалили, пока его редактировали
+    endEdit(); xNote = 'Этого пассажира удалили, редактирование отменено.';
+  }
+  const editing = editPax ? passengers.find((x) => x.id === editPax) : null;
+  $('xform').classList.toggle('editing', !!editing);
+  $('xcancel').hidden = !editing;
+  $('xadd').textContent = editing ? 'Сохранить' : '+';
+  $('xadd').setAttribute('aria-label', editing ? 'Сохранить изменения' : 'Добавить пассажира');
+  $('xadd').title = editing ? 'Сохранить изменения' : 'Добавить пассажира';
+  if (sugOpen) renderSug();
+  const problem = paxProblem(fid);
+  const unchanged = editing && editing.name === $('xname').value.replace(/\s+/g, ' ').trim() && (editing.passport || '') === normPass($('xpass').value)
+    && (editing.suit || '') === (($('xsuit').value.trim() ? (resolveSuit() || {}).id : '') || '');
+  $('xadd').disabled = xBusy || !!problem || !db || unchanged;
+  const typed = $('xname').value.trim() || $('xpass').value.trim() || $('xsuit').value.trim();
+  $('xstatus').innerHTML = xNote || (editing
+    ? `<span class="edit-banner">Редактирование: ${esc(editing.name)}.</span> ${problem || (unchanged ? 'Измените поля и нажмите «Сохранить». Esc или «Отмена» — выйти без изменений.' : 'Нажмите «Сохранить» или Enter.')}`
+    : typed ? (problem || 'Нажмите +, чтобы добавить пассажира.') : 'Введите имя и, если есть, номер паспорта. В поле «Костюм» начните набирать размер или номер и выберите из подсказки. Затем нажмите +. Чтобы изменить пассажира, нажмите на него в списке.');
+
+  const order = (a, b) => (a.created_at || '').localeCompare(b.created_at || '');
+  const suitOf = (x) => suits.find((z) => z.id === x.suit) || null;
+  const list = sortBy('pax', paxOf(fid), {
+    order,
+    name: (a, b) => coll.compare(a.name, b.name) || order(a, b),
+    passport: (a, b) => (!a.passport) - (!b.passport) || coll.compare(a.passport || '', b.passport || '') || order(a, b),
+    suit: (a, b) => cmpSuit(suitOf(a), suitOf(b)) || order(a, b),
+  });
+  const table = $('xtable'), count = $('xcount');
+  if (!xLoaded) { table.innerHTML = '<div class="empty">Загружаю пассажиров…</div>'; count.textContent = ''; return; }
+  if (!list.length) { table.innerHTML = '<div class="empty">Пассажиров пока нет. Заполните поля выше и нажмите +.</div>'; count.textContent = ''; return; }
+  const noSuit = list.filter((x) => !suits.some((s) => s.id === x.suit)).length;
+  count.innerHTML = `Пассажиров: ${list.length}` + (noSuit ? ` · <span class="s-warn">без костюма: ${noSuit}</span>` : '');
+  table.innerHTML = `<table>
+    <thead><tr>${th('pax', 'order', '№')}${th('pax', 'name', 'Пассажир')}${th('pax', 'passport', 'Паспорт', 'pcol')}${th('pax', 'suit', 'Костюм')}<th></th></tr></thead>
+    <tbody>${list.map((x) => {
+      const i = paxOf(fid).slice().sort(order).indexOf(x);
+      const s = suits.find((z) => z.id === x.suit);
+      const suit = s ? `<span class="suitcell">${sizeTag(s.size, true)}<span class="sn">${esc(s.serial_number)}</span></span>`
+        : x.suit ? `<span class="s-warn">${esc(x.suit_label || 'удалён')} (нет в базе)</span>` : '<span class="s-muted">—</span>';
+      return `<tr data-pid="${esc(x.id)}" title="Нажмите, чтобы изменить" class="${xFresh.has(x.id) ? 'fresh' : ''} ${x.id === editPax ? 'editing-row' : ''}">
+        <td class="idx">${i + 1}</td><td class="pname wrap">${esc(x.name)}<span class="pm sn">${esc(x.passport || 'без документа')}</span></td><td class="sn pcol">${x.passport ? esc(x.passport) : '<span class="s-muted">—</span>'}</td><td>${suit}</td>
+        <td class="del-cell"><span class="acts"><button type="button" class="del edit" data-id="${esc(x.id)}" aria-label="Изменить ${esc(x.name)}" title="Изменить">✎</button><button type="button" class="del ${armed === 'px:' + x.id ? 'armed' : ''}" data-id="${esc(x.id)}"
+          aria-label="Удалить ${esc(x.name)}" title="Удалить">${armed === 'px:' + x.id ? 'Удалить?' : '×'}</button></span></td></tr>`;
+    }).join('')}</tbody></table>`;
+  table.querySelectorAll('button.del:not(.edit)').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); deletePax(b.dataset.id); }));
+  table.querySelectorAll('tr[data-pid]').forEach((tr) => tr.addEventListener('click', () => startEdit(tr.dataset.pid)));
+  wireSort(table, renderFlight);
+}
+
+function startEdit(id) {
+  const x = passengers.find((p) => p.id === id);
+  if (!x) return;
+  editPax = id; armed = null; xNote = null;
+  const s = suits.find((z) => z.id === x.suit);
+  $('xname').value = x.name; $('xpass').value = x.passport || '';
+  $('xsuit').value = s ? `${s.size} ${s.serial_number}` : '';
+  renderFlight();
+  $('xform').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('xname').focus(); $('xname').select();
+}
+function endEdit() {
+  editPax = null;
+  $('xname').value = ''; $('xpass').value = ''; $('xsuit').value = '';
+}
+$('xcancel').addEventListener('click', () => { endEdit(); xNote = null; renderFlight(); $('xname').focus(); });
+$('xform').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && editPax && !sugOpen) { e.preventDefault(); endEdit(); xNote = null; renderFlight(); $('xname').focus(); }
+});
+
+async function deletePax(id) {
+  const x = passengers.find((p) => p.id === id);
+  if (!x || !db) return;
+  if (armed !== 'px:' + id) {
+    armed = 'px:' + id; clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armed = null; renderFlight(); }, 4000);
+    renderFlight(); return;
+  }
+  armed = null; clearTimeout(armTimer);
+  try { await db.collection('passengers').doc(id).delete(); xNote = `Удалён: <strong>${esc(x.name)}</strong>`; }
+  catch (err) { xNote = err && err.code === 'permission_denied' ? 'У вас нет прав на удаление. Попросите владельца дать доступ на редактирование.' : 'Не удалось удалить. Проверьте соединение и попробуйте ещё раз.'; }
+  renderFlight();
+}
+
+['xname', 'xpass', 'xsuit'].forEach((id) => $(id).addEventListener('input', () => { xNote = null; renderFlight(); }));
+$('xpass').addEventListener('input', () => {
+  const owner = passportOwner(normPass($('xpass').value));
+  if (owner && !$('xname').value.trim()) { $('xname').value = owner.name; xNote = `Паспорт известен, имя подставлено: <strong>${esc(owner.name)}</strong>`; renderFlight(); }
+});
+$('xform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fid = openFlight;
+  if (!fid || xBusy || paxProblem(fid)) { xNote = null; renderFlight(); return; }
+  if (!db) { xNote = 'Не удалось сохранить: база недоступна. Войдите в claude.ai и откройте страницу снова.'; renderFlight(); return; }
+  const s = $('xsuit').value.trim() ? resolveSuit() : null;
+  const old = editPax ? passengers.find((x) => x.id === editPax) : null;
+  const doc = { flight: fid, name: normName($('xname').value), created_at: (old && old.created_at) || new Date().toISOString() };
+  const pass = normPass($('xpass').value);
+  if (pass) doc.passport = pass;
+  if (s) { doc.suit = s.id; doc.suit_label = suitLabel(s); }
+  if (old) doc.updated_at = new Date().toISOString();
+  xBusy = true; renderFlight();
+  try {
+    if (old) {
+      await db.collection('passengers').doc(old.id).set(doc); // set целиком: снятый костюм тоже убирается
+      xFresh.add(old.id); endEdit();
+      xNote = `Сохранено: <strong>${esc(doc.name)}</strong>${s ? ', костюм ' + esc(suitLabel(s)) : ', без костюма'}`;
+    } else {
+      const ref = await db.collection('passengers').add(doc);
+      xFresh.add(ref.id); endEdit();
+      xNote = `Добавлен: <strong>${esc(doc.name)}</strong>${s ? ', костюм ' + esc(suitLabel(s)) : ''}`;
+    }
+  } catch (err) {
+    xNote = err && err.code === 'permission_denied' ? 'У вас нет прав на изменение. Попросите владельца дать доступ на редактирование.' : 'Не удалось сохранить. Проверьте соединение и попробуйте ещё раз.';
+  } finally { xBusy = false; renderFlight(); $('xname').focus(); }
+});
+
+// ---------- База пассажиров ----------
+// Человек = паспорт (если указан), иначе имя. Использование костюма = выдача в полёте и что было дальше:
+// вернул (следующее событие костюма — возврат), передан дальше без возврата, ещё у него, или полёт впереди.
+let selPerson = null;
+const nameKey = (n) => normName(n).toLowerCase().replace(/ё/g, 'е');
+const personKey = (x) => x.passport ? 'p:' + x.passport : 'n:' + nameKey(x.name);
+function usageOf(x) {
+  const f = flights.find((y) => y.id === x.flight);
+  const s = suits.find((z) => z.id === x.suit);
+  if (!f || !x.suit) return null;
+  const t = flightStamp(f), now = nowStamp();
+  const ev = suitEvents(x.suit);
+  const i = ev.findIndex((e) => e.kind === 'flight' && e.x.id === x.id);
+  const next = ev[i + 1];
+  let st;
+  if (t > now) st = { k: 'plan', label: 'полёт впереди' };
+  else if (next && next.kind === 'return' && next.t <= now) st = { k: 'ret', label: 'вернул ' + fmtStamp(next.t), t: next.t };
+  else if (next && next.kind === 'flight' && next.t <= now) st = { k: 'pass', label: 'без возврата, ушёл полётом ' + next.f.number };
+  else st = { k: 'hold', label: 'не вернул' };
+  return { x, f, s, t, st };
+}
+const fmtStamp = (t) => `${new Date(t.slice(0, 10) + 'T00:00').toLocaleDateString('ru-RU')} ${t.slice(11)}`;
+function peopleList() {
+  const map = new Map();
+  for (const x of passengers) {
+    if (!flights.some((f) => f.id === x.flight)) continue;
+    const k = personKey(x);
+    if (!map.has(k)) map.set(k, { key: k, name: x.name, passport: x.passport || '', recs: [] });
+    const p = map.get(k);
+    p.recs.push(x);
+    if ((x.created_at || '') > (p.latest || '')) { p.latest = x.created_at || ''; p.name = x.name; }
+  }
+  for (const p of map.values()) {
+    p.uses = p.recs.map(usageOf).filter(Boolean);
+    p.holding = p.uses.filter((u) => u.st.k === 'hold');
+    const fl = p.recs.map((x) => flights.find((f) => f.id === x.flight)).filter(Boolean).sort((a, b) => flightStamp(a).localeCompare(flightStamp(b)));
+    p.flights = fl;
+    p.last = fl.filter((f) => flightStamp(f) <= nowStamp()).pop() || null;
+  }
+  return [...map.values()];
+}
+function renderPeople() {
+  const table = $('mtable');
+  if (!table || $('view-people').hidden) return;
+  const count = $('mcount');
+  if (!loaded || !fLoaded || !xLoaded || !rLoaded) { table.innerHTML = `<div class="empty">${esc(loadError || 'Загружаю…')}</div>`; renderPerson(); return; }
+  const all = peopleList();
+  const q = $('mq').value.trim();
+  const p = parseOne(q), ql = nameKey(q), qp = normPass(q);
+  const rows = sortBy('people', !q ? all : all.filter((m) =>
+    nameKey(m.name).includes(ql) || (m.passport && m.passport.includes(qp)) ||
+    (p.size && p.digits && m.uses.some((u) => u.s && u.s.size === p.size && u.s.serial_number.includes(p.digits)))), {
+    name: (a, b) => coll.compare(a.name, b.name),
+    passport: (a, b) => (!a.passport) - (!b.passport) || coll.compare(a.passport, b.passport),
+    flights: (a, b) => a.flights.length - b.flights.length || coll.compare(a.name, b.name),
+    holding: (a, b) => a.holding.length - b.holding.length || coll.compare(a.name, b.name),
+    last: (a, b) => (a.last ? flightStamp(a.last) : '').localeCompare(b.last ? flightStamp(b.last) : '') || coll.compare(a.name, b.name),
+  });
+  const owing = all.filter((m) => m.holding.length).length;
+  count.innerHTML = `${q ? `Найдено: ${rows.length} из ${all.length}` : `Пассажиров: ${all.length}`}${owing ? ` · <span class="st hold">не вернули костюм: ${owing}</span>` : ''}`;
+  $('mstatus').textContent = all.length ? 'Нажмите на пассажира, чтобы увидеть, какие костюмы он брал и вернул ли их.' : '';
+  if (!all.length) { table.innerHTML = '<div class="empty">Пассажиров пока нет. Они появятся здесь, когда вы добавите их в полёты.</div>'; renderPerson(); return; }
+  if (!rows.length) { table.innerHTML = '<div class="empty">Никого не нашли.</div>'; renderPerson(); return; }
+  table.innerHTML = `<table>
+    <thead><tr>${th('people', 'name', 'Пассажир')}${th('people', 'flights', 'Полётов', 'mcol')}${th('people', 'holding', 'Сейчас у него')}${th('people', 'last', 'Последний полёт', 'mcol')}</tr></thead>
+    <tbody>${rows.map((m) => `<tr data-key="${esc(m.key)}" tabindex="0" class="${m.key === selPerson ? 'sel' : ''}">
+      <td class="wrap"><span class="pname">${esc(m.name)}</span><span class="sub-l sn">${m.passport ? esc(m.passport) : 'без документа'}</span></td>
+      <td class="mcol">${m.flights.length}</td>
+      <td>${m.holding.length ? `<span class="tags">${m.holding.map((u) => `<span class="suitcell">${sizeTag(u.s ? u.s.size : '?', true)}<span class="sn">${esc(u.s ? u.s.serial_number : (u.x.suit_label || ''))}</span></span>`).join('')}</span>` : '<span class="s-muted">—</span>'}</td>
+      <td class="mcol">${m.last ? `${esc(new Date(m.last.date + 'T00:00').toLocaleDateString('ru-RU'))}<span class="sub-l"><span class="fnum">${esc(m.last.number)}</span> · ${esc(flightPfName(m.last))}</span>` : '<span class="s-muted">—</span>'}</td>
+    </tr>`).join('')}</tbody></table>`;
+  table.querySelectorAll('tr[data-key]').forEach((tr) => {
+    const pick = () => { selPerson = selPerson === tr.dataset.key ? null : tr.dataset.key; renderPeople();
+      if (selPerson && window.matchMedia('(max-width: 860px)').matches) $('mhist').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    tr.addEventListener('click', pick);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) pick(); });
+  });
+  wireSort(table, renderPeople);
+  renderPerson(all);
+}
+function renderPerson(all) {
+  const box = $('mhist');
+  const m = selPerson && all && all.find((x) => x.key === selPerson);
+  if (!m) {
+    if (selPerson && all) selPerson = null;
+    box.innerHTML = `<div class="hist-head"><h2>Костюмы пассажира</h2></div><div class="empty">Выберите пассажира в списке: здесь будут все костюмы, которые он брал, и вернул ли он их.</div>`;
+    return;
+  }
+  const uses = sortBy('puse', m.uses, {
+    when: (a, b) => a.t.localeCompare(b.t),
+    suit: (a, b) => cmpSuit(a.s, b.s) || a.t.localeCompare(b.t),
+    status: (a, b) => ['hold', 'pass', 'plan', 'ret'].indexOf(a.st.k) - ['hold', 'pass', 'plan', 'ret'].indexOf(b.st.k) || a.t.localeCompare(b.t),
+  });
+  const noSuit = m.recs.filter((x) => !x.suit && flights.some((f) => f.id === x.flight)).length;
+  const nRet = m.uses.filter((u) => u.st.k === 'ret').length;
+  box.innerHTML = `<div class="hist-head">
+      <h2><span class="pname">${esc(m.name)}</span></h2>
+      <span class="meta"><span class="sn">${m.passport ? esc(m.passport) : 'без документа'}</span> · Полётов: ${m.flights.length} · Брал костюмов: ${m.uses.length} · Вернул: ${nRet}${m.holding.length ? ` · <span class="st hold">не вернул: ${m.holding.length}</span>` : ''}${noSuit ? ` · без костюма: ${noSuit}` : ''}</span>
+      <button type="button" class="del x" id="mClose" aria-label="Закрыть" title="Закрыть">×</button>
+    </div>
+    ${uses.length ? `<div class="table-wrap"><table>
+      <thead><tr>${th('puse', 'suit', 'Костюм')}${th('puse', 'when', 'Полёт')}${th('puse', 'status', 'Возврат')}</tr></thead>
+      <tbody>${uses.map((u) => `<tr data-fid="${esc(u.f.id)}" tabindex="0" title="Открыть полёт">
+        <td>${u.s ? `<span class="suitcell">${sizeTag(u.s.size, true)}<span class="sn">${esc(u.s.serial_number)}</span></span>` : `<span class="s-muted">${esc(u.x.suit_label || 'удалён')}</span>`}</td>
+        <td class="wrap fl"><span class="fnum">✈ ${esc(u.f.number)}</span><span class="sub-l">${esc(fmtStamp(u.t))} · ${esc(flightPfName(u.f))}</span></td>
+        <td class="wrap"><span class="st ${u.st.k}">${esc(u.st.k === 'ret' ? 'вернул' : u.st.k === 'hold' ? 'ещё у него' : u.st.k === 'plan' ? 'полёт впереди' : 'не возвращал')}</span><span class="sub-l">${esc(u.st.k === 'ret' ? fmtStamp(u.st.t) : u.st.k === 'hold' ? 'на ' + flightPfName(u.f) : u.st.k === 'pass' ? u.st.label : '')}</span></td>
+      </tr>`).join('')}</tbody></table></div>`
+    : '<div class="empty">Этот пассажир летал без костюма.</div>'}`;
+  $('mClose').addEventListener('click', () => { selPerson = null; renderPeople(); });
+  box.querySelectorAll('tr[data-fid]').forEach((tr) => {
+    const open = () => { location.hash = 'flight-' + tr.dataset.fid; };
+    tr.addEventListener('click', open);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === tr) open(); });
+  });
+  wireSort(box, () => renderPerson(peopleList()));
+}
+$('mq').addEventListener('input', renderPeople);
+
+// ---------- Возврат костюмов в офис ----------
+let rNote = null, rBusy = false, rFresh = new Set();
+const rStamp = () => ($('rdate').value && $('rtime').value) ? $('rdate').value + 'T' + $('rtime').value : '';
+function setReturnNow() { const n = nowStamp(); $('rdate').value = n.slice(0, 10); $('rtime').value = n.slice(11); }
+// Разбор поля: каждый костюм — что с ним будет при возврате в указанное время
+function returnPlan() {
+  const t = rStamp();
+  const seen = new Set();
+  return parseAll($('rq').value).map((p) => {
+    const label = `${p.size || '?'} ${p.digits || '?'}`;
+    if (!p.size || !p.digits) return { label, why: !p.size ? 'нет размера' : 'нет номера' };
+    const s = suits.find((z) => z.size === p.size && z.serial_number === p.digits);
+    if (!s) return { label, why: 'нет в базе' };
+    if (seen.has(s.id)) return { label, why: 'повтор' };
+    seen.add(s.id);
+    const st = t ? suitAt(s.id, t) : { out: false };
+    if (!st.out) return { label, s, why: 'уже в офисе' };
+    return { label, s, st };
+  });
+}
+function renderReturns() {
+  const plan = returnPlan();
+  const ok = plan.filter((p) => p.st);
+  const t = rStamp();
+  $('radd').disabled = rBusy || !ok.length || !db || !t;
+  $('radd').textContent = ok.length > 1 ? `Вернуть (${ok.length})` : 'Вернуть';
+  $('rstatus').innerHTML = rNote || (!t ? 'Укажите дату и время возврата.'
+    : plan.length ? plan.map((p) => `<strong>${esc(p.label)}</strong>: ${p.st ? `<span class="s-ok">вернётся с ${esc(flightPfName(p.st.f))}</span>` : `<span class="s-warn">${esc(p.why)}</span>`}`).join(' · ')
+    : 'Введите костюмы через запятую, например XL 123456, M 9, и нажмите «Вернуть». Или нажмите «Вернуть» в строке списка ниже.');
+
+  const out = $('rout'), log = $('rlog');
+  if (!loaded || !fLoaded || !xLoaded || !rLoaded) { out.innerHTML = `<div class="empty">${esc(loadError || 'Загружаю…')}</div>`; log.innerHTML = ''; return; }
+  // Не в офисе сейчас (или к выбранному времени возврата, если оно в прошлом)
+  const at = t && t < nowStamp() ? t : nowStamp();
+  const parts = parseAll($('rq').value);
+  let away = suits.map((s) => ({ s, st: suitAt(s.id, at) })).filter((a) => a.st.out);
+  $('routN').textContent = away.length ? `· ${away.length}` : '';
+  if (parts.length) away = away.filter((a) => parts.some((p) => (!p.size || a.s.size === p.size) && (!p.digits || a.s.serial_number.includes(p.digits))));
+  const when = (a, b) => flightStamp(a.st.f).localeCompare(flightStamp(b.st.f));
+  away = sortBy('away', away, {
+    size: (a, b) => cmpSuit(a.s, b.s),
+    platform: (a, b) => coll.compare(flightPfName(a.st.f), flightPfName(b.st.f)) || cmpSuit(a.s, b.s),
+    when: (a, b) => when(a, b) || cmpSuit(a.s, b.s),
+    name: (a, b) => coll.compare(a.st.x.name, b.st.x.name),
+  });
+  out.innerHTML = !away.length
+    ? `<div class="empty">${parts.length ? 'Среди костюмов не в офисе таких нет.' : 'Все костюмы в офисе.'}</div>`
+    : `<table>
+      <thead><tr>${th('away', 'size', 'Костюм')}${th('away', 'platform', 'Где')}${th('away', 'when', 'Улетел', 'rcol')}${th('away', 'name', 'Пассажир', 'rcol')}<th></th></tr></thead>
+      <tbody>${away.map((a) => `<tr class="${rFresh.has(a.s.id) ? 'fresh' : ''}">
+        <td><span class="suitcell">${sizeTag(a.s.size, true)}<span class="sn">${esc(a.s.serial_number)}</span></span></td>
+        <td>${locBadge(a.st)}<span class="rm">✈ ${esc(a.st.f.number)}, ${esc(new Date(a.st.f.date + 'T00:00').toLocaleDateString('ru-RU'))}</span></td>
+        <td class="rcol">${esc(new Date(a.st.f.date + 'T00:00').toLocaleDateString('ru-RU'))} <span class="htime">${esc(a.st.f.time)}</span> · <span class="fnum">${esc(a.st.f.number)}</span></td>
+        <td class="rcol pname">${esc(a.st.x.name)}</td>
+        <td class="del-cell"><button type="button" class="rgo" data-sid="${esc(a.s.id)}">Вернуть</button></td>
+      </tr>`).join('')}</tbody></table>`;
+  out.querySelectorAll('.rgo').forEach((b) => b.addEventListener('click', () => doReturn([b.dataset.sid])));
+  wireSort(out, renderReturns);
+
+  // Журнал возвратов
+  const list = sortBy('rlog', returns, {
+    when: (a, b) => a.at.localeCompare(b.at),
+    size: (a, b) => cmpSuit(suits.find((z) => z.id === a.suit), suits.find((z) => z.id === b.suit)),
+    platform: (a, b) => coll.compare(a.from_platform || '', b.from_platform || ''),
+  });
+  $('rlogN').textContent = returns.length ? `· ${returns.length}` : '';
+  log.innerHTML = !list.length ? '<div class="empty">Возвратов пока не было.</div>' : `<table>
+    <thead><tr>${th('rlog', 'when', 'Дата')}${th('rlog', 'size', 'Костюм')}${th('rlog', 'platform', 'С платформы', 'rcol')}<th></th></tr></thead>
+    <tbody>${list.slice(0, 200).map((rt) => { const z = suits.find((y) => y.id === rt.suit); return `<tr class="${rFresh.has(rt.id) ? 'fresh' : ''}">
+      <td>${esc(new Date(rt.at.slice(0, 10) + 'T00:00').toLocaleDateString('ru-RU'))} <span class="htime">${esc(rt.at.slice(11))}</span></td>
+      <td>${z ? `<span class="suitcell">${sizeTag(z.size, true)}<span class="sn">${esc(z.serial_number)}</span></span>` : `<span class="s-muted">${esc(rt.suit_label || 'удалён')}</span>`}<span class="rm">с ${esc(rt.from_platform || '—')}</span></td>
+      <td class="pname rcol">${esc(rt.from_platform || '—')}</td>
+      <td class="del-cell"><button type="button" class="del ${armed === 'rt:' + rt.id ? 'armed' : ''}" data-id="${esc(rt.id)}" aria-label="Отменить возврат" title="Отменить возврат">${armed === 'rt:' + rt.id ? 'Отменить?' : '×'}</button></td>
+    </tr>`; }).join('')}</tbody></table>`;
+  log.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', () => undoReturn(b.dataset.id)));
+  wireSort(log, renderReturns);
+}
+async function doReturn(ids) {
+  const t = rStamp();
+  if (!t || rBusy) return;
+  if (!db) { rNote = 'Не удалось сохранить: база недоступна. Войдите в claude.ai и откройте страницу снова.'; renderReturns(); return; }
+  rBusy = true; renderReturns();
+  const done = [];
+  try {
+    for (const sid of ids) {
+      const s = suits.find((z) => z.id === sid), st = suitAt(sid, t);
+      if (!s || !st.out) continue;
+      const ref = await db.collection('returns').add({ suit: sid, suit_label: `${s.size} · ${s.serial_number}`, at: t,
+        from_flight: st.f.id, from_platform: flightPfName(st.f), created_at: new Date().toISOString() });
+      rFresh.add(ref.id); done.push(s);
+    }
+    rNote = done.length ? 'Вернулись в офис: ' + done.map((s) => `<strong>${esc(s.size)} ${esc(s.serial_number)}</strong>`).join(', ') : 'Эти костюмы уже в офисе.';
+    if (done.length) $('rq').value = '';
+  } catch (err) {
+    rNote = err && err.code === 'permission_denied' ? 'У вас нет прав на изменение. Попросите владельца дать доступ на редактирование.' : `Сохранено ${done.length} из ${ids.length}. Проверьте соединение и попробуйте ещё раз.`;
+  } finally { rBusy = false; renderReturns(); }
+}
+async function undoReturn(id) {
+  const rt = returns.find((x) => x.id === id);
+  if (!rt || !db) return;
+  if (armed !== 'rt:' + id) {
+    armed = 'rt:' + id; clearTimeout(armTimer);
+    armTimer = setTimeout(() => { armed = null; renderReturns(); }, 4000);
+    renderReturns(); return;
+  }
+  armed = null; clearTimeout(armTimer);
+  try { await db.collection('returns').doc(id).delete(); rNote = `Возврат <strong>${esc(rt.suit_label || '')}</strong> отменён, костюм снова числится на ${esc(rt.from_platform || 'платформе')}.`; }
+  catch { rNote = 'Не удалось отменить возврат. Проверьте соединение и попробуйте ещё раз.'; }
+  renderReturns();
+}
+['rq', 'rdate', 'rtime'].forEach((id) => $(id).addEventListener('input', () => { rNote = null; renderReturns(); }));
+$('rform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const ok = returnPlan().filter((p) => p.st);
+  if (ok.length) doReturn(ok.map((p) => p.s.id));
+});
+setReturnNow();
+
+// ---------- Скан штрихкода костюма ----------
+// Камера внутри страницы недоступна, поэтому кнопка открывает камеру телефона через выбор фото:
+// снимок читается здесь же (встроенный BarcodeDetector браузера, иначе библиотека ZXing).
+let scanTarget = null, zxingLoading = null;
+const CAM_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function loadZXing() {
+  if (window.ZXing) return Promise.resolve(window.ZXing);
+  if (!zxingLoading) zxingLoading = new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = 'zxing.min.js';
+    sc.onload = () => window.ZXing ? ok(window.ZXing) : fail(new Error('zxing'));
+    sc.onerror = () => { zxingLoading = null; fail(new Error('zxing')); };
+    document.head.appendChild(sc);
+  });
+  return zxingLoading;
+}
+async function fileToCanvas(file, rotate, maxSide = 1600) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const c = document.createElement('canvas');
+    c.width = rotate ? h : w; c.height = rotate ? w : h;
+    const g = c.getContext('2d');
+    if (rotate) { g.translate(h, 0); g.rotate(Math.PI / 2); }
+    g.drawImage(img, 0, 0, w, h);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+// Распознавание с фото: несколько масштабов и поворотов — снимки с телефона бывают крупные, наклонные, боком
+async function decodeBarcode(file) {
+  if ('BarcodeDetector' in window) {
+    try {
+      const det = new window.BarcodeDetector();
+      for (const rot of [false, true]) {
+        const found = await det.detect(await fileToCanvas(file, rot));
+        if (found.length) return found[0].rawValue;
+      }
+    } catch {}
+  }
+  const Z = await loadZXing();
+  const reader = new Z.MultiFormatReader();
+  const hints = new Map(); hints.set(Z.DecodeHintType.TRY_HARDER, true); reader.setHints(hints);
+  for (const size of [1600, 1000, 640]) {
+    for (const rot of [false, true]) {
+      const full = await fileToCanvas(file, rot, size);
+      // весь кадр, центральная полоса и найденные светлые бирки (тёмный фон вокруг сбивает распознавание)
+      const crops = [full, cropCanvas(full, 0.05, 0.25, 0.9, 0.5), ...labelCrops(full)];
+      for (const c of crops) {
+        try { return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText(); } catch {}
+        try { return reader.decode(new Z.BinaryBitmap(new Z.GlobalHistogramBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText(); } catch {}
+      }
+    }
+  }
+  return null;
+}
+// Ищем на снимке светлую бирку со штрихкодом: по нескольким строкам находим самый длинный участок,
+// где белые промежутки между полосками идут без больших разрывов, вырезаем его и добавляем белые поля.
+function labelCrops(src) {
+  const W = src.width, H = src.height, g = src.getContext('2d');
+  const out = [], seen = [];
+  for (const fy of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]) {
+    const y = Math.round(H * fy);
+    const px = g.getImageData(0, y, W, 1).data;
+    const lum = new Float32Array(W);
+    let max = 0;
+    for (let x = 0; x < W; x++) { lum[x] = px[x * 4] * 0.3 + px[x * 4 + 1] * 0.59 + px[x * 4 + 2] * 0.11; if (lum[x] > max) max = lum[x]; }
+    const thr = max * 0.72, gap = Math.max(12, W * 0.04);
+    let best = null, a = -1, last = -1;
+    for (let x = 0; x <= W; x++) {
+      const white = x < W && lum[x] >= thr;
+      if (white) { if (a < 0 || x - last > gap) { if (a >= 0 && (!best || last - a > best[1] - best[0])) best = [a, last]; a = x; } last = x; }
+    }
+    if (a >= 0 && (!best || last - a > best[1] - best[0])) best = [a, last];
+    if (!best || best[1] - best[0] < W * 0.12) continue;
+    if (seen.some(([s0, s1]) => Math.abs(s0 - best[0]) < W * 0.03 && Math.abs(s1 - best[1]) < W * 0.03)) continue;
+    seen.push(best);
+    const bw = best[1] - best[0] + 1, bh = Math.round(Math.min(H, bw * 0.5));
+    const y0 = Math.max(0, Math.min(H - bh, y - Math.round(bh / 2)));
+    const pad = Math.round(bw * 0.12);
+    const c = document.createElement('canvas');
+    c.width = bw + pad * 2; c.height = bh;
+    const cg = c.getContext('2d');
+    cg.fillStyle = '#fff'; cg.fillRect(0, 0, c.width, c.height);
+    cg.drawImage(src, best[0], y0, bw, bh, pad, 0, bw, bh);
+    out.push(c);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+function cropCanvas(src, x, y, w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(src.width * w); c.height = Math.round(src.height * h);
+  c.getContext('2d').drawImage(src, src.width * x, src.height * y, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
+}
+// Что значит считанный код: размер + номер, или только номер (тогда размер берём из базы)
+function scanToSuit(text) {
+  const p = parseOne(String(text));
+  if (!p.digits) return { msg: `Код «${esc(text)}» прочитан, но в нём нет номера костюма.` };
+  if (p.size) return { value: `${p.size} ${p.digits}` };
+  let same = suits.filter((z) => z.serial_number === p.digits).sort(cmpSuit);
+  if (!same.length) { // коды EAN/UPC часто дополняют номер нулями слева
+    const bare = p.digits.replace(/^0+/, '');
+    const noCheck = [8, 12, 13].includes(p.digits.length) ? p.digits.slice(0, -1).replace(/^0+/, '') : null; // без контрольной цифры
+    same = suits.filter((z) => z.serial_number.replace(/^0+/, '') === bare).sort(cmpSuit);
+    if (!same.length && noCheck) same = suits.filter((z) => z.serial_number.replace(/^0+/, '') === noCheck).sort(cmpSuit);
+    if (same.length) p.digits = same[0].serial_number;
+  }
+  if (same.length === 1) return { value: `${same[0].size} ${p.digits}` };
+  if (same.length > 1) return { value: p.digits, choices: same.map((z) => z.size), msg: `Номер <strong>${esc(p.digits)}</strong> есть в нескольких размерах, выберите: ` +
+    same.map((z) => `<button type="button" class="pick" data-scanpick="${esc(z.size)} ${esc(p.digits)}">${sizeTag(z.size, true)}</button>`).join('') };
+  return { value: p.digits, msg: `Номер <strong>${esc(p.digits)}</strong> считан. Такого костюма в базе нет: допишите размер, например XL ${esc(p.digits)}.` };
+}
+const scanNote = (target, html) => {
+  if (target === 'q') { note = html; render(); }
+  else if (target === 'rq') { rNote = html; renderReturns(); }
+  else { xNote = html; renderFlight(); }
+};
+function putScan(target, value) {
+  const el = $(target);
+  if (target === 'rq') { // в возврат можно сканировать подряд: коды добавляются через запятую
+    const parts = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+    const p = parseOne(value);
+    // заменяем недописанный номер (без размера) на полный, если пришёл выбор размера
+    const i = parts.findIndex((x) => parseOne(x).digits === p.digits && !parseOne(x).size);
+    if (i >= 0) parts[i] = value; else if (!parts.some((x) => x.toUpperCase() === value.toUpperCase())) parts.push(value);
+    el.value = parts.join(', ');
+  } else el.value = value;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// ---- Сканер-клавиатура (Android): приложение впечатывает код в поле и обычно нажимает Enter.
+// По Enter номер без размера дополняется размером из базы; в «Возврате» после кода ставится запятая для следующего скана.
+const onlyCode = (t) => /^[\s\d-]+$/.test(t) && /\d/.test(t); // только цифры: так приходит код со сканера
+function scanEnter(target) {
+  const el = $(target);
+  if (target === 'rq') {
+    const parts = el.value.split(',');
+    const last = parts[parts.length - 1].trim();
+    if (!last) return false; // пустой хвост: обычный Enter — «Вернуть»
+    let msg = '', value = last;
+    if (onlyCode(last)) {
+      const res = scanToSuit(last);
+      if (res.choices) { msg = res.msg; value = res.value; }
+      else if (res.value && parseOne(res.value).size) { value = res.value; msg = `Считан костюм <strong>${esc(value)}</strong>. Сканируйте следующий или нажмите «Вернуть».`; }
+      else { msg = res.msg; value = res.value || last; }
+    } else msg = `Добавлен <strong>${esc(value)}</strong>. Сканируйте следующий или нажмите «Вернуть».`;
+    parts[parts.length - 1] = ' ' + value;
+    const done = parts.map((x) => x.trim()).filter(Boolean);
+    el.value = done.join(', ') + (parseOne(value).size ? ', ' : '');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    scanNote('rq', msg);
+    return true;
+  }
+  const text = el.value.trim();
+  if (!onlyCode(text)) return false;
+  const res = scanToSuit(text);
+  if (res.choices || !res.value || !parseOne(res.value).size) { // несколько размеров или нет в базе
+    if (res.value) { el.value = res.value; el.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (target === 'xsuit') { sugOpen = false; renderSug(); }
+    scanNote(target, res.msg);
+    return true;
+  }
+  putScan(target, res.value);
+  if (target === 'xsuit') { sugOpen = false; renderSug(); }
+  const exists = suits.some((z) => `${z.size} ${z.serial_number}` === res.value);
+  scanNote(target, `Считан костюм <strong>${esc(res.value)}</strong>` + (target === 'xsuit' ? '. Нажмите +, чтобы добавить пассажира.' : exists ? ': он есть в базе.' : '. Нажмите +, чтобы добавить.'));
+  return true;
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  const id = e.target && e.target.id;
+  if (!['q', 'rq', 'xsuit'].includes(id)) return;
+  if (scanEnter(id)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+// Выбор размера из подсказки «номер есть в нескольких размерах»
+document.addEventListener('click', (e) => {
+  const pick = e.target.closest('[data-scanpick]');
+  if (!pick) return;
+  const target = !$('view-returns').hidden ? 'rq' : !$('view-flight').hidden ? 'xsuit' : 'q';
+  const v = pick.dataset.scanpick;
+  if (target === 'rq') {
+    const el = $('rq'), p = parseOne(v);
+    const parts = el.value.split(',').map((x) => x.trim()).filter(Boolean);
+    const i = parts.findIndex((x) => parseOne(x).digits === p.digits && !parseOne(x).size);
+    if (i >= 0) parts[i] = v; else parts.push(v);
+    el.value = parts.join(', ') + ', ';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  } else putScan(target, v);
+  if (target === 'xsuit') { sugOpen = false; renderSug(); }
+  scanNote(target, `Выбран костюм <strong>${esc(v)}</strong>.`);
+  $(target).focus();
+});
+
+// ---- Живой сканер: видео с камеры, код читается сразу, как только попал в кадр
+let cam = null, camTrack = null, scanLoop = null, scanPaused = false, lastHit = { t: '', at: 0 }, scanned = [], detector = null, zreader = null;
+const scanCanvas = document.createElement('canvas');
+function openScanner(target) {
+  scanTarget = target; scanned = [];
+  $('scanModal').hidden = false;
+  scanView('live');
+  startCamera();
+}
+function closeScanner() {
+  stopCamera();
+  $('scanModal').hidden = true;
+  const el = scanTarget && $(scanTarget); el && el.focus();
+}
+function stopCamera() {
+  clearTimeout(scanLoop); scanLoop = null;
+  if (cam) cam.getTracks().forEach((t) => t.stop());
+  cam = null; camTrack = null;
+}
+async function startCamera() {
+  stopCamera();
+  const say = (html, err) => { const m = $('scanMsg'); if (m) { m.innerHTML = html; m.className = 'smsg' + (err ? ' err' : ''); } };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return say('Этот браузер не даёт доступ к камере. Откройте сайт в Chrome.', true);
+  try {
+    cam = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+  } catch (e) {
+    const n = e && e.name;
+    return say(n === 'NotAllowedError' ? 'Доступ к камере запрещён. Разрешите камеру для этого сайта: значок замка слева от адреса → «Разрешения» → «Камера».'
+      : n === 'NotFoundError' ? 'Камера не найдена.' : 'Не удалось включить камеру: ' + esc(n || 'ошибка') + '.', true);
+  }
+  if ($('scanModal').hidden) return stopCamera();
+  const v = $('scanVideo');
+  v.srcObject = cam;
+  try { await v.play(); } catch {}
+  camTrack = cam.getVideoTracks()[0];
+  try { // непрерывная фокусировка и фонарик, если камера умеет
+    const caps = camTrack.getCapabilities ? camTrack.getCapabilities() : {};
+    if (caps.focusMode && caps.focusMode.includes('continuous')) camTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+    if (caps.torch) $('torch').hidden = false;
+  } catch {}
+  say(scanTarget === 'rq' ? 'Наводите на штрихкоды по очереди: каждый считанный костюм добавится в список.' : 'Наведите камеру на штрихкод: он считается сам.');
+  if ('BarcodeDetector' in window) {
+    try {
+      const fm = await window.BarcodeDetector.getSupportedFormats();
+      detector = fm.length ? new window.BarcodeDetector({ formats: fm }) : null;
+    } catch { detector = null; }
+  }
+  if (!detector) { try { await loadZXing(); } catch { return say('Не удалось загрузить распознавание. Проверьте интернет.', true); } }
+  tick();
+}
+async function readFrame(v) {
+  if (!v.videoWidth) return null;
+  if (detector) {
+    try { const f = await detector.detect(v); if (f.length) return f[0].rawValue; } catch {}
+    return null;
+  }
+  // ZXing: центральная часть кадра (там рамка прицела)
+  const Z = window.ZXing;
+  if (!zreader) { zreader = new Z.MultiFormatReader(); const h = new Map(); h.set(Z.DecodeHintType.TRY_HARDER, true); zreader.setHints(h); }
+  const vw = v.videoWidth, vh = v.videoHeight, cw = Math.round(vw * 0.9), ch = Math.round(vh * 0.5);
+  const k = Math.min(1, 1280 / cw);
+  scanCanvas.width = Math.round(cw * k); scanCanvas.height = Math.round(ch * k);
+  scanCanvas.getContext('2d', { willReadFrequently: true }).drawImage(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, scanCanvas.width, scanCanvas.height);
+  for (const c of [scanCanvas, ...labelCrops(scanCanvas)]) {
+    try { return zreader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText(); } catch {}
+  }
+  return null;
+}
+async function tick() {
+  if (!cam) return;
+  const v = $('scanVideo');
+  if (v && !scanPaused) {
+    const text = await readFrame(v);
+    if (text && cam && !(text === lastHit.t && Date.now() - lastHit.at < 2500)) { lastHit = { t: text, at: Date.now() }; onLiveCode(text); }
+  }
+  scanLoop = setTimeout(tick, detector ? 120 : 200);
+}
+function beep() {
+  try { navigator.vibrate && navigator.vibrate(60); } catch {}
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const ac = beep.ac || (beep.ac = new A()); const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 1800; g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.08);
+  } catch {}
+}
+function flash() { const l = document.querySelector('.live'); if (l) { l.classList.add('hit'); setTimeout(() => l.classList.remove('hit'), 400); } }
+function onLiveCode(text) {
+  const res = scanToSuit(text);
+  const p = parseOne(res.value || '');
+  beep(); flash();
+  if (!res.value) { $('scanMsg').innerHTML = `Код «${esc(text)}» прочитан, но в нём нет номера костюма.`; return; }
+  if (res.choices || !p.size) { // нужен выбор размера: останавливаем распознавание до выбора
+    scanPaused = true;
+    const sizes = res.choices || SIZE_ORDER;
+    $('scanPick').innerHTML = `<p class="smsg">${res.choices ? `Номер <strong>${esc(p.digits)}</strong> есть в нескольких размерах. Выберите:` : `Номер <strong>${esc(p.digits)}</strong>${scanTarget === 'q' ? ' новый. Выберите размер, чтобы подставить:' : ' не найден в базе. Выберите размер:'}`}</p>
+      <div class="spick">${sizes.map((z) => `<button type="button" data-spick="${esc(z)} ${esc(p.digits)}" aria-label="Размер ${esc(z)}">${sizeTag(z)}</button>`).join('')}</div>
+      <div class="sbtns"><button type="button" class="btn" id="scanSkip">Пропустить</button></div>`;
+    $('scanPick').querySelectorAll('[data-spick]').forEach((b) => b.addEventListener('click', () => { $('scanPick').innerHTML = ''; scanPaused = false; takeCode(b.dataset.spick); }));
+    $('scanSkip').addEventListener('click', () => { $('scanPick').innerHTML = ''; scanPaused = false; });
+    return;
+  }
+  takeCode(res.value);
+}
+function takeCode(value) {
+  if (scanTarget === 'rq') { // возврат: сканируем подряд, окно не закрываем
+    if (!scanned.includes(value)) scanned.push(value);
+    putScan('rq', value);
+    $('scanMsg').innerHTML = `Считано: <strong>${esc(value)}</strong>. Наводите на следующий.`;
+    $('scanList').innerHTML = scanned.map((x) => { const q = parseOne(x); return `<span class="suitcell">${sizeTag(q.size, true)}<span class="sn">${esc(q.digits)}</span></span>`; }).join('');
+    $('scanDone').hidden = false;
+    $('scanDone').textContent = `Готово (${scanned.length})`;
+    return;
+  }
+  applyScan(value);
+}
+function scanView() {
+  $('scanBody').innerHTML = `<div class="live"><video id="scanVideo" playsinline muted autoplay></video><div class="aim"></div><div class="laser"></div>
+      <button type="button" class="torch" id="torch" hidden>Фонарик</button></div>
+    <p class="smsg" id="scanMsg">Включаю камеру…</p>
+    <div id="scanPick"></div>
+    <div class="scanlist" id="scanList"></div>
+    <div class="sbtns"><button type="button" class="btn btn-primary" id="scanDone" hidden>Готово</button></div>`;
+  $('scanDone').addEventListener('click', () => { closeScanner(); scanNote('rq', `Считано костюмов: ${scanned.length}. Проверьте список и нажмите «Вернуть».`); });
+  $('torch').addEventListener('click', async () => {
+    const on = !$('torch').classList.contains('on');
+    try { await camTrack.applyConstraints({ advanced: [{ torch: on }] }); $('torch').classList.toggle('on', on); } catch {}
+  });
+}
+function applyScan(value) {
+  const target = scanTarget;
+  putScan(target, value);
+  scanNote(target, `Считан костюм <strong>${esc(value)}</strong>${target === 'q' && !suits.some((z) => `${z.size} ${z.serial_number}` === value) ? '. Его нет в базе: нажмите +, чтобы добавить.' : target === 'xsuit' ? '. Нажмите +, чтобы добавить пассажира.' : '.'}`);
+  if (target === 'xsuit') { sugOpen = false; renderSug(); }
+  closeScanner();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && cam) stopCamera(); else if (!document.hidden && !$('scanModal').hidden && !cam) startCamera(); });
+$('scanX').addEventListener('click', closeScanner);
+$('scanModal').addEventListener('click', (e) => { if (e.target === $('scanModal')) closeScanner(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('scanModal').hidden) closeScanner(); });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-scan]');
+  if (b) openScanner(b.dataset.scan);
+});
+
+// ---------- Вкладка выбранного полёта (после «Полёты») ----------
+let tabFlight = null;
+try { tabFlight = localStorage.getItem('flightTab') || null; } catch {}
+function setTabFlight(id) {
+  tabFlight = id;
+  try { id ? localStorage.setItem('flightTab', id) : localStorage.removeItem('flightTab'); } catch {}
+}
+function renderFlightTab() {
+  const f = tabFlight && flights.find((x) => x.id === tabFlight);
+  if (tabFlight && fLoaded && !f) setTabFlight(null); // полёт удалён
+  const box = $('ftab');
+  if (!tabFlight) { box.hidden = true; return; }
+  box.hidden = false;
+  const link = $('ftabLink');
+  link.href = '#flight-' + tabFlight;
+  link.innerHTML = f ? '<span class="ftab-w">Полёт </span>' + esc(f.number) : 'Полёт…';
+  link.title = f ? `${f.number} · ${flightPfName(f)} · ${new Date(f.date + 'T00:00').toLocaleDateString('ru-RU')} ${f.time}` : '';
+}
+$('ftabClose').addEventListener('click', () => {
+  const wasOpen = !!openFlight;
+  setTabFlight(null); renderFlightTab();
+  if (wasOpen) location.hash = 'flights';
+});
+
+// ---------- Страницы ----------
+function route() {
+  const h = location.hash;
+  const view = h === '#platforms' ? 'platforms' : h === '#people' ? 'people' : h === '#returns' ? 'returns' : h === '#flights' ? 'flights' : h.startsWith('#flight-') ? 'flight' : 'suits';
+  ['suits', 'platforms', 'people', 'returns', 'flights', 'flight'].forEach((v) => { $('view-' + v).hidden = v !== view; });
+  if (view === 'people') renderPeople();
+  if (view === 'returns') { if (!$('rq').value.trim()) setReturnNow(); rNote = null; renderReturns(); }
+  if (view === 'flight') setTabFlight(h.slice('#flight-'.length));
+  renderFlightTab();
+  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === view));
+  armed = null;
+  const nextFlight = view === 'flight' ? h.slice('#flight-'.length) : null;
+  if (nextFlight !== openFlight) { xNote = null; endEdit(); }
+  openFlight = nextFlight;
+  if (view === 'flight') { renderFlight(); window.scrollTo(0, 0); }
+  ({ platforms: $('pq'), people: $('mq'), returns: $('rq'), flights: $('fnum'), suits: $('q'), flight: $('xname') })[view].focus();
+}
+window.addEventListener('hashchange', route);
+route();
+
+// ---------- База: Firebase (Firestore) с входом по email и паролю ----------
+// Обёртка повторяет маленький интерфейс, которым пользуется страница: collection().onSnapshot/orderBy/add, doc().get/set/delete.
+function firestoreAdapter(fs) {
+  const errMap = (e) => { const x = new Error(e && e.message); x.code = String((e && e.code) || '').replace(/-/g, '_'); return x; };
+  const wrap = (p) => p.catch((e) => { throw errMap(e); });
+  const snapOf = (qs) => ({ docs: qs.docs.map((d) => ({ id: d.id, exists: true, data: () => d.data() })), size: qs.size, empty: qs.empty });
+  const listen = (q, next, err) => q.onSnapshot((qs) => next(snapOf(qs)), (e) => err && err(errMap(e)));
+  return {
+    collection(name) {
+      const c = fs.collection(name);
+      return {
+        onSnapshot: (next, err) => listen(c, next, err),
+        orderBy: (f, d) => ({ onSnapshot: (next, err) => listen(c.orderBy(f, d || 'asc'), next, err) }),
+        add: (data) => wrap(c.add(data)).then((ref) => ({ id: ref.id })),
+        doc: (id) => {
+          const ref = c.doc(id);
+          return { get: () => wrap(ref.get()).then((d) => ({ exists: d.exists, data: () => d.data() })), set: (data) => wrap(ref.set(data)), update: (data) => wrap(ref.update(data)), delete: () => wrap(ref.delete()) };
+        },
+      };
+    },
+  };
+}
+// База в телефоне: все коллекции в одном JSON в localStorage, подписки получают изменения сразу
+const DB_KEY = 'suits-db-v1';
+const LocalStore = (() => {
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(DB_KEY) || '{}') || {}; } catch { data = {}; }
+  const subs = [];
+  const save = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(data)); } catch (e) { const x = new Error('storage'); x.code = 'resource_exhausted'; throw x; } };
+  const col = (c) => (data[c] = data[c] || {});
+  const snap = (c, order) => {
+    let docs = Object.entries(col(c));
+    if (order) docs = docs.filter(([, d]) => d[order[0]] !== undefined).sort((x, y) => String(x[1][order[0]]).localeCompare(String(y[1][order[0]])) * (order[1] === 'desc' ? -1 : 1));
+    return { size: docs.length, empty: !docs.length, docs: docs.map(([id, d]) => ({ id, exists: true, data: () => JSON.parse(JSON.stringify(d)) })) };
+  };
+  const fire = (c) => subs.filter((x) => x.c === c || x.c === '*').forEach((x) => setTimeout(() => x.fn(snap(x.c === '*' ? c : x.c, x.order)), 0));
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const coll = (c, order) => ({
+    onSnapshot: (fn) => { const sub = { c, fn, order }; subs.push(sub); setTimeout(() => fn(snap(c, order)), 0); return () => subs.splice(subs.indexOf(sub), 1); },
+    orderBy: (f, d) => coll(c, [f, d || 'asc']),
+    add: async (d) => { const id = newId(); col(c)[id] = JSON.parse(JSON.stringify(d)); save(); fire(c); return { id }; },
+    doc: (id) => ({
+      get: async () => ({ exists: id in col(c), data: () => col(c)[id] }),
+      set: async (d) => { col(c)[id] = JSON.parse(JSON.stringify(d)); save(); fire(c); },
+      update: async (d) => { col(c)[id] = { ...(col(c)[id] || {}), ...JSON.parse(JSON.stringify(d)) }; save(); fire(c); },
+      delete: async () => { delete col(c)[id]; save(); fire(c); },
+    }),
+  });
+  return {
+    db: { collection: (c) => coll(c) },
+    dump: () => JSON.stringify({ app: 'suits-db', version: 1, saved_at: new Date().toISOString(), data }, null, 1),
+    counts: () => Object.fromEntries(['suits', 'platforms', 'flights', 'passengers', 'returns'].map((c) => [c, Object.keys(col(c)).length])),
+    load: (json) => {
+      const o = JSON.parse(json);
+      const d = o && (o.data || o);
+      const known = ['suits', 'platforms', 'flights', 'passengers', 'returns'];
+      if (!d || typeof d !== 'object' || !known.some((k) => d[k] && typeof d[k] === 'object')) throw new Error('format');
+      data = {};
+      for (const k of known) data[k] = d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? d[k] : {};
+      save();
+      known.forEach(fire);
+    },
+  };
+})();
+function connectDb() { return Promise.resolve(LocalStore.db); }
+
+// ---- Копия базы: сохранить в файл (через приложение Android) и загрузить из файла
+function bkStat() {
+  const n = LocalStore.counts();
+  $('bkStat').innerHTML = `Сейчас в базе: костюмов <b>${n.suits}</b>, платформ <b>${n.platforms}</b>, полётов <b>${n.flights}</b>, пассажиров <b>${n.passengers}</b>, возвратов <b>${n.returns}</b>.`;
+}
+let bkArmed = false;
+$('backupBtn').addEventListener('click', () => { $('backup').hidden = false; $('bkMsg').textContent = ''; bkArmed = false; $('bkLoad').textContent = 'Загрузить копию из файла'; bkStat(); });
+$('backupX').addEventListener('click', () => { $('backup').hidden = true; });
+$('backup').addEventListener('click', (e) => { if (e.target === $('backup')) $('backup').hidden = true; });
+$('bkSave').addEventListener('click', () => {
+  const name = 'kostyumy-' + nowStamp().replace('T', '_').replace(':', '-') + '.json';
+  const text = LocalStore.dump();
+  try {
+    if (window.AndroidApp && window.AndroidApp.saveFile) { const res = window.AndroidApp.saveFile(name, text); $('bkMsg').innerHTML = res ? `Сохранено в «Загрузки»: <b>${esc(name)}</b>` : 'Не удалось сохранить файл.'; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click();
+    $('bkMsg').textContent = 'Файл сохранён: ' + name;
+  } catch { $('bkMsg').textContent = 'Не удалось сохранить файл.'; }
+});
+$('bkLoad').addEventListener('click', () => {
+  if (!bkArmed) { bkArmed = true; $('bkLoad').textContent = 'Выбрать файл (текущая база будет заменена)'; $('bkMsg').textContent = 'Загрузка копии заменит всё, что сейчас в базе на этом телефоне. Нажмите ещё раз, чтобы выбрать файл.'; return; }
+  $('bkFile').value = ''; $('bkFile').click();
+});
+$('bkFile').addEventListener('change', async () => {
+  const f = $('bkFile').files[0];
+  if (!f) return;
+  try { LocalStore.load(await f.text()); bkStat(); $('bkMsg').textContent = 'Копия загружена.'; }
+  catch { $('bkMsg').textContent = 'Это не файл копии базы костюмов. Выберите файл .json, сохранённый кнопкой «Сохранить копию».'; }
+  bkArmed = false; $('bkLoad').textContent = 'Загрузить копию из файла';
+});
+// Кнопка «Назад» в Android: закрыть окно, иначе — вернуться по истории
+window.androidBack = () => {
+  if (!$('scanModal').hidden) { closeScanner(); return true; }
+  if (!$('backup').hidden) { $('backup').hidden = true; return true; }
+  if (location.hash && location.hash !== '#') { history.back(); return true; }
+  return false;
+};
+(async () => {
+  db = await connectDb();
+  const timer = setTimeout(() => { if (!loaded) { loadError = 'База не отвечает. Обновите страницу позже.'; render(); } }, 15000);
+  if (!db) { clearTimeout(timer); loadError = pError = 'Нет подключения к базе.'; render(); renderPlatforms(); fError = pError; renderFlights(); return; }
+  db.collection('platforms').orderBy('name').onSnapshot((snap) => {
+    platforms = snap.docs.map((d) => ({ id: d.id, ...d.data() })); pLoaded = true; pError = ''; renderPlatforms(); renderFlights();
+  }, () => { pError = 'Не удалось загрузить платформы. Обновите страницу.'; renderPlatforms(); });
+  db.collection('returns').onSnapshot((snap) => {
+    returns = snap.docs.map((d) => ({ id: d.id, ...d.data() })); rLoaded = true; render(); renderFlight(); renderReturns(); renderPeople(); renderPlatforms();
+  }, () => { rLoaded = true; rNote = 'Не удалось загрузить возвраты. Обновите страницу.'; renderReturns(); });
+  db.collection('passengers').onSnapshot((snap) => {
+    passengers = snap.docs.map((d) => ({ id: d.id, ...d.data() })); xLoaded = true; renderFlights(); renderFlight(); render(); renderReturns(); renderPeople(); renderPlatforms();
+  }, () => { xLoaded = true; xNote = 'Не удалось загрузить пассажиров. Обновите страницу.'; renderFlight(); });
+  db.collection('flights').onSnapshot((snap) => {
+    flights = snap.docs.map((d) => ({ id: d.id, ...d.data() })); fLoaded = true; fError = ''; renderFlights(); renderFlight(); renderFlightTab(); render(); renderReturns(); renderPeople(); renderPlatforms();
+  }, () => { fError = 'Не удалось загрузить полёты. Обновите страницу.'; renderFlights(); });
+  db.collection('suits').orderBy('created_at', 'desc').onSnapshot((snap) => {
+    clearTimeout(timer);
+    suits = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    loaded = true; loadError = ''; render(); renderFlight(); renderReturns(); renderPeople(); renderPlatforms();
+  }, () => { clearTimeout(timer); loadError = 'Не удалось загрузить список. Обновите страницу.'; render(); });
+})();
+</script>
+</body>
+</html>
