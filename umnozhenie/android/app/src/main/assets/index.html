@@ -66,8 +66,27 @@ body {
 .wrap > * { min-width: 0; }
 header { position: relative; padding-right: 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; color: var(--accent); margin: 0; text-wrap: balance; }
-.stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.stats b { color: var(--ink); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 8px 6px; text-align: center; min-width: 0; }
+.stat b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { display: block; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.stat.ok b { color: var(--good); } .stat.err b { color: var(--bad); } .stat.streak b { color: var(--accent); }
+.sound { padding: 6px 12px; font-size: .85rem; border-radius: 999px; background: var(--card); color: var(--accent); border-color: var(--line); }
+.sound[aria-pressed="false"] { color: var(--muted); }
+.report { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.report div { background: var(--soft); border-radius: 14px; padding: 10px 6px; text-align: center; min-width: 0; }
+.report b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.report span { display: block; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.bynum-wrap { overflow-x: auto; margin-top: 12px; }
+.bynum { width: 100%; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.bynum th { font-size: .75rem; color: var(--muted); font-weight: 600; text-align: right; padding: 4px 6px; }
+.bynum th:first-child, .bynum td:first-child { text-align: left; }
+.bynum td { padding: 6px; text-align: right; border-top: 1px solid var(--line); }
+.bynum td:first-child { font-family: var(--font-display); font-weight: 700; color: var(--accent); }
+.bynum .warn { color: var(--bad); font-weight: 600; }
+.confirm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; }
+.confirm button { padding: 8px 14px; }
+.danger { background: var(--bad); color: #fff; }
 
 .card { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px; }
 .card.main { border-color: var(--st-rose); box-shadow: 0 6px 0 var(--line); }
@@ -165,16 +184,18 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
   <header>
     <h1>Таблица умножения</h1>
     <span class="stk" data-k="sparkle" data-c="gold" style="top:-6px;right:-4px;--s:22px;--r:10deg"></span>
-    <div class="stats" id="stats" aria-live="polite">
-      <span>♥ Верно: <b id="ok">0</b></span>
-      <span>Ошибок: <b id="err">0</b></span>
-      <span>★ Серия: <b id="streak">0</b></span>
-    </div>
+    <button type="button" class="sound" id="soundBtn" aria-pressed="true">Звук: вкл</button>
   </header>
 
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tab-learn" aria-selected="true">Учить</button>
     <button type="button" role="tab" id="tab-practice" aria-selected="false">Тренироваться</button>
+  </div>
+
+  <div class="stats" id="stats" aria-live="polite">
+    <div class="stat ok"><b id="ok">0</b><span>♥ Правильно</span></div>
+    <div class="stat err"><b id="err">0</b><span>Ошибки</span></div>
+    <div class="stat streak"><b id="streak">0</b><span>★ Серия</span></div>
   </div>
 
   <section class="card" id="learnPick">
@@ -248,6 +269,31 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
       <p class="empty" id="noMistakes">Пока ошибок нет.</p>
     </div>
   </section>
+
+  <section class="card" id="reportCard">
+    <span class="stk" data-k="star" data-c="gold" style="top:-12px;left:14px;--s:28px;--r:-10deg"></span>
+    <h2>Отчёт за всё время</h2>
+    <div class="report">
+      <div><b id="repTotal">0</b><span>ответов</span></div>
+      <div><b id="repErr">0%</b><span>ошибок</span></div>
+      <div><b id="repTime">—</b><span>в среднем на ответ</span></div>
+    </div>
+    <div class="bynum-wrap" id="byNumWrap">
+      <table class="bynum">
+        <thead><tr><th>Число</th><th>Ответов</th><th>Ошибок</th><th>Время</th></tr></thead>
+        <tbody id="byNum"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="repEmpty">Здесь появится статистика, когда будут первые ответы. Считаются оба режима.</p>
+    <p class="hint" id="repNote" hidden>Время — сколько секунд в среднем уходит на раздумье. Красным — числа, где ошибок больше 20%.</p>
+    <div class="confirm">
+      <button type="button" class="ghost" id="repReset">Сбросить отчёт</button>
+      <span id="repConfirm" hidden>Точно стереть всю статистику?
+        <button type="button" class="danger" id="repYes">Да, стереть</button>
+        <button type="button" class="ghost" id="repNo">Нет</button>
+      </span>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -316,7 +362,69 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     else if (inp.value.length < 3) inp.value += v;
   });
 
+  /* ---------- Звук ---------- */
+  var soundOn = load("mul-sound", true) !== false, actx = null;
+  function renderSound() { var b = $("soundBtn"); b.setAttribute("aria-pressed", soundOn ? "true" : "false"); b.textContent = soundOn ? "Звук: вкл" : "Звук: выкл"; }
+  $("soundBtn").addEventListener("click", function () { soundOn = !soundOn; save("mul-sound", soundOn); renderSound(); if (soundOn) ding(false); });
+  function tone(freq, start, dur, vol) {
+    var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start;
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  // Короткий «динь-дилинь» за верный ответ; big — длинная мелодия за серию или выученную таблицу
+  function ding(big) {
+    if (!soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      var notes = big ? [784, 988, 1175, 1568, 1976] : [1047, 1319, 1568];
+      notes.forEach(function (f, i) { tone(f, i * (big ? 0.09 : 0.07), big ? 0.45 : 0.3, 0.18); });
+    } catch (e) {}
+  }
+  function correct(big) { popSticker(); ding(big); }
+
+  /* ---------- Отчёт ---------- */
+  var report = load("mul-report", null);
+  if (!report || typeof report.total !== "number") report = { total: 0, wrong: 0, time: 0, by: {} };
+  var askedAt = Date.now();
+  function record(isRight) {
+    var sec = Math.min((Date.now() - askedAt) / 1000, 60);  // дольше минуты — скорее всего, отвлеклись
+    askedAt = Date.now();
+    function add(o) { o.total++; o.time += sec; if (!isRight) o.wrong++; }
+    add(report);
+    [state.a, state.b].filter(function (n, i, arr) { return arr.indexOf(n) === i; }).forEach(function (n) {
+      add(report.by[n] = report.by[n] || { total: 0, wrong: 0, time: 0 });
+    });
+    save("mul-report", report); renderReport();
+  }
+  function pct(o) { return o.total ? Math.round(o.wrong / o.total * 100) : 0; }
+  function secs(o) { return o.total ? (o.time / o.total).toFixed(1).replace(".", ",") + " с" : "—"; }
+  function renderReport() {
+    $("repTotal").textContent = report.total;
+    $("repErr").textContent = pct(report) + "%";
+    $("repTime").textContent = secs(report);
+    var tb = $("byNum"); tb.innerHTML = "";
+    for (var n = 1; n <= 10; n++) {
+      var o = report.by[n]; if (!o || !o.total) continue;
+      var tr = document.createElement("tr"), p = pct(o);
+      tr.innerHTML = "<td>на " + n + "</td><td>" + o.total + "</td><td" + (p > 20 ? ' class="warn"' : "") + ">" + p + "%</td><td>" + secs(o) + "</td>";
+      tb.appendChild(tr);
+    }
+    var has = report.total > 0;
+    $("byNumWrap").hidden = !has; $("repNote").hidden = !has; $("repEmpty").hidden = has;
+  }
+  $("repReset").addEventListener("click", function () { $("repConfirm").hidden = false; });
+  $("repNo").addEventListener("click", function () { $("repConfirm").hidden = true; });
+  $("repYes").addEventListener("click", function () {
+    report = { total: 0, wrong: 0, time: 0, by: {} }; save("mul-report", report);
+    $("repConfirm").hidden = true; renderReport();
+  });
+
   function show(a, b) {
+    askedAt = Date.now();
     state.a = a; state.b = b; state.waiting = false;
     $("a").textContent = a; $("b").textContent = b;
     $("answer").value = "";
@@ -438,6 +546,7 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     if (state.tables.indexOf(learn.n) < 0) { state.tables.push(learn.n); state.tables.sort(function (x, y) { return x - y; }); save("mul-tables", state.tables); }
     $("doneTitle").textContent = "Ура! Таблица на " + learn.n + " выучена!";
     renderLearnChips(); renderChips(); renderLearn();
+    ding(true);
     for (var i = 0; i < 4; i++) setTimeout(function () { popSticker($("learnDone")); }, i * 180);
   }
   function renderLearn() {
@@ -488,11 +597,12 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     var raw = $("answer").value.trim();
     if (!/^\d+$/.test(raw)) { setFeedback("", "Введите число"); return; }
     var given = parseInt(raw, 10), right = state.a * state.b, text = state.a + " × " + state.b + " = " + right;
+    record(given === right);
 
     if (mode === "learn") {
       if (learn.phase === "hint") {
         if (given === right) {
-          state.waiting = true; popSticker(); setFeedback("good", "Верно! " + text);
+          state.waiting = true; correct(false); setFeedback("good", "Верно! " + text);
           learn.k++; renderHearts();
           setTimeout(function () { if (learn.k > 10) startSelf(); else nextLearnQuestion(); }, 800);
         } else {
@@ -504,7 +614,7 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
         state.waiting = true;
         var k = learn.queue.shift();
         if (given === right) {
-          learn.doneCount++; popSticker(); setFeedback("good", "Верно! " + text); renderHearts();
+          learn.doneCount++; correct(false); setFeedback("good", "Верно! " + text); renderHearts();
           setTimeout(function () { if (!learn.queue.length) finishLearn(); else nextLearnQuestion(); }, 800);
         } else {
           shake(); setFeedback("bad", "Запомни: " + text + ". Этот пример будет ещё раз.");
@@ -518,7 +628,7 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     state.waiting = true;
     if (given === right) {
       state.ok++; state.streak++;
-      popSticker();
+      correct(state.streak % 5 === 0);
       setFeedback("good", (state.streak % 5 === 0 ? "Супер, " + state.streak + " подряд! " : "Верно! ") + text);
       setTimeout(nextPractice, 700);
     } else {
@@ -537,7 +647,7 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     renderStats(); renderMistakes(); nextPractice();
   });
 
-  renderChips(); renderLearnChips(); renderStats(); renderMistakes();
+  renderChips(); renderLearnChips(); renderStats(); renderMistakes(); renderReport(); renderSound();
   setMode(mode);
 })();
 </script>
