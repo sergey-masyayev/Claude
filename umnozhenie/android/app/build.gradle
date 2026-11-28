@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Номер сборки GitHub Actions → versionCode, чтобы новая версия ставилась поверх старой
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'ru.umnozhenie.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ru.umnozhenie.app'
+        minSdk 26
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.${buildNumber}"
+    }
+
+    // Ключ подписи не хранится в репозитории: GitHub Actions создаёт его один раз и держит в кэше
+    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storePassword System.getenv('KEYSTORE_PASS') ?: 'local-build'
+            keyAlias 'umnozhenie'
+            keyPassword System.getenv('KEYSTORE_PASS') ?: 'local-build'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

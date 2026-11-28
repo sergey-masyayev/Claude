@@ -7,3 +7,9 @@ android/app/build/
 android/local.properties
 android/app/release.keystore
 android/app/release.keystore.pass
+umnozhenie/android/.gradle/
+umnozhenie/android/build/
+umnozhenie/android/app/build/
+umnozhenie/android/local.properties
+umnozhenie/android/app/release.keystore
+umnozhenie/android/app/release.keystore.pass

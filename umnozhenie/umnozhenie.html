@@ -1,0 +1,254 @@
+<title>Тренажёр умножения</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: one centered card on a squared exercise-book page; the problem is the hero, settings and mistakes sit below. */
+:root {
+  --paper: #f6f8fb;
+  --grid: #dce4ef;
+  --card: #ffffff;
+  --ink: #1d2a3a;
+  --muted: #5d6b7d;
+  --accent: #2b5fd9;
+  --accent-ink: #ffffff;
+  --good: #1f8a4c;
+  --bad: #c8352e;
+  --line: #d3dbe6;
+  --font-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --font-body: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #15201c; --grid: #1e2c27; --card: #1b2823; --ink: #e9efe9; --muted: #9db0a6;
+    --accent: #7fb2ff; --accent-ink: #0c1a33; --good: #5fd08f; --bad: #ff7a70; --line: #2c3d36;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #15201c; --grid: #1e2c27; --card: #1b2823; --ink: #e9efe9; --muted: #9db0a6;
+  --accent: #7fb2ff; --accent-ink: #0c1a33; --good: #5fd08f; --bad: #ff7a70; --line: #2c3d36;
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 32px;
+}
+.wrap { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.wrap > * { min-width: 0; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; margin: 0; text-wrap: balance; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats b { color: var(--ink); font-weight: 600; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.problem {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(1.8rem, 10vw, 3.4rem); line-height: 1; white-space: nowrap;
+  display: flex; justify-content: center; align-items: center; gap: .3em;
+  font-variant-numeric: tabular-nums; margin: 6px 0 14px;
+}
+.problem .op { color: var(--muted); font-weight: 500; }
+form { display: flex; gap: 10px; }
+input[type="text"] {
+  flex: 1; min-width: 0; width: 100%;
+  font: 600 1.6rem var(--font-body); text-align: center;
+  padding: 8px; border-radius: 10px;
+  border: 2px solid var(--line); background: var(--paper); color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+input[type="text"]:focus { outline: none; border-color: var(--accent); }
+button {
+  font: 600 1rem var(--font-body); cursor: pointer;
+  border-radius: 10px; border: 2px solid transparent;
+  padding: 12px 18px;
+}
+button:focus-visible, .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--accent-ink); }
+.ghost { background: transparent; color: var(--accent); border-color: var(--line); }
+.keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.keypad button { font: 600 1.4rem var(--font-body); padding: 10px 0; background: var(--paper); color: var(--ink); border-color: var(--line); font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.keypad button:active { background: var(--grid); }
+.keypad .ok { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.feedback { min-height: 1.6em; margin-top: 10px; font-size: .95rem; text-align: center; font-weight: 600; }
+.feedback.good { color: var(--good); }
+.feedback.bad { color: var(--bad); }
+.card.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+@media (prefers-reduced-motion: reduce) { .card.shake { animation: none; } }
+
+h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: 600 .95rem var(--font-body); min-width: 42px; padding: 8px 10px;
+  border-radius: 8px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.hint { font-size: .85rem; color: var(--muted); margin: 10px 0 0; }
+.mistakes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mistakes li {
+  font-variant-numeric: tabular-nums; font-size: .95rem;
+  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper);
+}
+.mistakes li s { color: var(--bad); margin-left: 4px; }
+.empty { color: var(--muted); font-size: .9rem; margin: 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Таблица умножения</h1>
+    <div class="stats" aria-live="polite">
+      <span>Верно: <b id="ok">0</b></span>
+      <span>Ошибок: <b id="err">0</b></span>
+      <span>Серия: <b id="streak">0</b></span>
+    </div>
+  </header>
+
+  <section class="card" id="card">
+    <div class="problem" aria-live="polite">
+      <span id="a">7</span><span class="op">×</span><span id="b">8</span><span class="op">=</span><span class="op">?</span>
+    </div>
+    <form id="form" autocomplete="off">
+      <input type="text" id="answer" inputmode="none" maxlength="3" aria-label="Ваш ответ" placeholder="Ответ" autofocus>
+    </form>
+    <div class="keypad" id="keypad">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" data-k="del" aria-label="Стереть">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok" class="ok" aria-label="Проверить">✓</button>
+    </div>
+    <div class="feedback" id="feedback">Наберите ответ и нажмите ✓</div>
+  </section>
+
+  <section class="card">
+    <h2>Какие числа тренировать</h2>
+    <div class="chips" id="chips"></div>
+    <p class="hint">Одно число берётся из выбранных, второе — любое от 1 до 10.</p>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <h2 style="margin:0">Ошибки</h2>
+      <button class="ghost" id="reset" type="button">Начать заново</button>
+    </div>
+    <div style="margin-top:12px">
+      <ul class="mistakes" id="mistakes"></ul>
+      <p class="empty" id="noMistakes">Пока ошибок нет.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { a: 7, b: 8, ok: 0, err: 0, streak: 0, tables: [2,3,4,5,6,7,8,9], mistakes: [], waiting: false };
+
+  try {
+    var saved = JSON.parse(localStorage.getItem("mul-tables") || "null");
+    if (Array.isArray(saved) && saved.length) state.tables = saved;
+  } catch (e) {}
+
+  var isTouch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  $("keypad").addEventListener("click", function (e) {
+    var k = e.target.closest("button"); if (!k) return;
+    var inp = $("answer"), v = k.getAttribute("data-k");
+    if (v === "ok") { $("form").requestSubmit ? $("form").requestSubmit() : $("form").dispatchEvent(new Event("submit", { cancelable: true })); return; }
+    if (state.waiting) return;
+    if (v === "del") inp.value = inp.value.slice(0, -1);
+    else if (inp.value.length < 3) inp.value += v;
+  });
+
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+  function next() {
+    var a, b, tries = 0;
+    do {
+      a = state.tables[rand(0, state.tables.length - 1)];
+      b = rand(1, 10);
+      if (Math.random() < 0.5) { var t = a; a = b; b = t; }
+      tries++;
+    } while (a === state.a && b === state.b && tries < 10);
+    state.a = a; state.b = b; state.waiting = false;
+    $("a").textContent = a; $("b").textContent = b;
+    $("answer").value = "";
+    if (!isTouch) $("answer").focus();
+  }
+
+  function renderStats() {
+    $("ok").textContent = state.ok; $("err").textContent = state.err; $("streak").textContent = state.streak;
+  }
+
+  function renderMistakes() {
+    var ul = $("mistakes"); ul.innerHTML = "";
+    state.mistakes.slice(-20).reverse().forEach(function (m) {
+      var li = document.createElement("li");
+      li.textContent = m.a + " × " + m.b + " = " + (m.a * m.b);
+      var s = document.createElement("s"); s.textContent = m.given;
+      li.appendChild(s); ul.appendChild(li);
+    });
+    $("noMistakes").hidden = state.mistakes.length > 0;
+  }
+
+  function renderChips() {
+    var box = $("chips"); box.innerHTML = "";
+    for (var n = 1; n <= 10; n++) {
+      var c = document.createElement("button");
+      c.type = "button"; c.className = "chip"; c.id = "chip-" + n; c.textContent = n;
+      c.setAttribute("aria-pressed", state.tables.indexOf(n) >= 0 ? "true" : "false");
+      c.addEventListener("click", (function (n) { return function () {
+        var i = state.tables.indexOf(n);
+        if (i >= 0) { if (state.tables.length === 1) return; state.tables.splice(i, 1); }
+        else { state.tables.push(n); state.tables.sort(function (x, y) { return x - y; }); }
+        try { localStorage.setItem("mul-tables", JSON.stringify(state.tables)); } catch (e) {}
+        renderChips(); next();
+      }; })(n));
+      box.appendChild(c);
+    }
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (state.waiting) return;
+    var raw = $("answer").value.trim();
+    var fb = $("feedback");
+    if (!/^\d+$/.test(raw)) { fb.className = "feedback"; fb.textContent = "Введите число"; return; }
+    var given = parseInt(raw, 10), right = state.a * state.b;
+    state.waiting = true;
+    if (given === right) {
+      state.ok++; state.streak++;
+      fb.className = "feedback good";
+      fb.textContent = "Верно! " + state.a + " × " + state.b + " = " + right;
+      setTimeout(next, 700);
+    } else {
+      state.err++; state.streak = 0;
+      state.mistakes.push({ a: state.a, b: state.b, given: given });
+      fb.className = "feedback bad";
+      fb.textContent = "Неверно. " + state.a + " × " + state.b + " = " + right;
+      var card = $("card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+      renderMistakes();
+      setTimeout(next, 1800);
+    }
+    renderStats();
+  });
+
+  $("reset").addEventListener("click", function () {
+    state.ok = state.err = state.streak = 0; state.mistakes = [];
+    $("feedback").className = "feedback"; $("feedback").textContent = "Наберите ответ и нажмите ✓";
+    renderStats(); renderMistakes(); next();
+  });
+
+  renderChips(); renderStats(); renderMistakes(); next();
+})();
+</script>
