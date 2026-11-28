@@ -9,36 +9,46 @@
 <title>Тренажёр умножения</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Golos+Text:wght@400;500;600&display=swap">
 <style>
-/* Layout: one centered card on a squared exercise-book page; the problem is the hero, settings and mistakes sit below. */
+/* Layout: one centered card on a pink squared notebook page, decorated with heart and star stickers; the problem is the hero, settings and mistakes sit below. */
 :root {
-  --paper: #f6f8fb;
-  --grid: #dce4ef;
+  --paper: #fff1f8;
+  --grid: #fad6ea;
   --card: #ffffff;
-  --ink: #1d2a3a;
-  --muted: #5d6b7d;
-  --accent: #2b5fd9;
+  --ink: #4b2153;
+  --muted: #8d5e94;
+  --accent: #a855d8;
+  --accent-2: #ff5fa8;
   --accent-ink: #ffffff;
-  --good: #1f8a4c;
-  --bad: #c8352e;
-  --line: #d3dbe6;
-  --font-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --soft: #f6e6ff;
+  --good: #23946b;
+  --bad: #e0405f;
+  --line: #f2c9e3;
+  --st-pink: #ff6fb1;
+  --st-lilac: #b67ff0;
+  --st-gold: #ffc94a;
+  --st-rose: #ff9ec9;
+  --st-edge: #ffffff;
+  --font-display: "Comfortaa", "Golos Text", system-ui, sans-serif;
   --font-body: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #15201c; --grid: #1e2c27; --card: #1b2823; --ink: #e9efe9; --muted: #9db0a6;
-    --accent: #7fb2ff; --accent-ink: #0c1a33; --good: #5fd08f; --bad: #ff7a70; --line: #2c3d36;
+    --paper: #26142c; --grid: #33203b; --card: #311c39; --ink: #fbe9f6; --muted: #cfa5d6;
+    --accent: #d39cff; --accent-2: #ff8cc4; --accent-ink: #2a0f33; --soft: #42274c;
+    --good: #5fd6a3; --bad: #ff7d95; --line: #4d2f57; --st-edge: #fbe9f6;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #15201c; --grid: #1e2c27; --card: #1b2823; --ink: #e9efe9; --muted: #9db0a6;
-  --accent: #7fb2ff; --accent-ink: #0c1a33; --good: #5fd08f; --bad: #ff7a70; --line: #2c3d36;
+  --paper: #26142c; --grid: #33203b; --card: #311c39; --ink: #fbe9f6; --muted: #cfa5d6;
+  --accent: #d39cff; --accent-2: #ff8cc4; --accent-ink: #2a0f33; --soft: #42274c;
+  --good: #5fd6a3; --bad: #ff7d95; --line: #4d2f57; --st-edge: #fbe9f6;
   color-scheme: dark;
 }
 html, body { min-height: 100%; }
+body { overflow-x: hidden; }
 body {
   background-color: var(--paper);
   background-image:
@@ -54,40 +64,51 @@ body {
 }
 .wrap { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .wrap > * { min-width: 0; }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; margin: 0; text-wrap: balance; }
+header { position: relative; padding-right: 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; color: var(--accent); margin: 0; text-wrap: balance; }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stats b { color: var(--ink); font-weight: 600; }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.card { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px; }
+.card.main { border-color: var(--st-rose); box-shadow: 0 6px 0 var(--line); }
+.stk { position: absolute; width: var(--s, 30px); height: var(--s, 30px); transform: rotate(var(--r, 0deg)); pointer-events: none; z-index: 2; }
+.stk svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(120, 40, 110, .28)); }
+.pop { position: absolute; left: 50%; top: 40%; width: 64px; height: 64px; margin: -32px 0 0 -32px; pointer-events: none; z-index: 3; animation: pop 1s ease-out forwards; }
+.pop svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 2px rgba(120, 40, 110, .3)); }
+@keyframes pop {
+  0% { transform: translate(0, 0) scale(.2) rotate(var(--r, 0deg)); opacity: 0; }
+  25% { transform: translate(0, -10px) scale(1.15) rotate(var(--r, 0deg)); opacity: 1; }
+  100% { transform: translate(var(--dx, 0px), -90px) scale(.8) rotate(calc(var(--r, 0deg) * -1)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pop { animation-duration: .01s; } }
 .problem {
   font-family: var(--font-display); font-weight: 700;
   font-size: clamp(1.8rem, 10vw, 3.4rem); line-height: 1; white-space: nowrap;
   display: flex; justify-content: center; align-items: center; gap: .3em;
   font-variant-numeric: tabular-nums; margin: 6px 0 14px;
 }
-.problem .op { color: var(--muted); font-weight: 500; }
+.problem .op { color: var(--accent-2); font-weight: 600; }
 form { display: flex; gap: 10px; }
 input[type="text"] {
   flex: 1; min-width: 0; width: 100%;
   font: 600 1.6rem var(--font-body); text-align: center;
-  padding: 8px; border-radius: 10px;
-  border: 2px solid var(--line); background: var(--paper); color: var(--ink);
+  padding: 8px; border-radius: 14px;
+  border: 2px solid var(--line); background: var(--soft); color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 input[type="text"]:focus { outline: none; border-color: var(--accent); }
 button {
   font: 600 1rem var(--font-body); cursor: pointer;
-  border-radius: 10px; border: 2px solid transparent;
+  border-radius: 14px; border: 2px solid transparent;
   padding: 12px 18px;
 }
 button:focus-visible, .chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .primary { background: var(--accent); color: var(--accent-ink); }
-.ghost { background: transparent; color: var(--accent); border-color: var(--line); }
+.ghost { background: var(--card); color: var(--accent); border-color: var(--line); }
 .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.keypad button { font: 600 1.4rem var(--font-body); padding: 10px 0; background: var(--paper); color: var(--ink); border-color: var(--line); font-variant-numeric: tabular-nums; touch-action: manipulation; }
-.keypad button:active { background: var(--grid); }
-.keypad .ok { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.keypad button { font: 700 1.45rem var(--font-display); padding: 10px 0; background: var(--paper); color: var(--ink); border-color: var(--line); font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.keypad button:active { background: var(--grid); transform: scale(.96); }
+.keypad .ok { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink); border-color: transparent; }
 .feedback { min-height: 1.6em; margin-top: 10px; font-size: .95rem; text-align: center; font-weight: 600; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--bad); }
@@ -99,15 +120,15 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   font: 600 .95rem var(--font-body); min-width: 42px; padding: 8px 10px;
-  border-radius: 8px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
+  border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink); border-color: transparent; }
 .hint { font-size: .85rem; color: var(--muted); margin: 10px 0 0; }
 .mistakes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .mistakes li {
   font-variant-numeric: tabular-nums; font-size: .95rem;
-  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper);
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft);
 }
 .mistakes li s { color: var(--bad); margin-left: 4px; }
 .empty { color: var(--muted); font-size: .9rem; margin: 0; }
@@ -117,14 +138,19 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
 <div class="wrap">
   <header>
     <h1>Таблица умножения</h1>
+    <span class="stk" data-k="sparkle" data-c="gold" style="top:-6px;right:-4px;--s:22px;--r:10deg"></span>
     <div class="stats" aria-live="polite">
-      <span>Верно: <b id="ok">0</b></span>
+      <span>♥ Верно: <b id="ok">0</b></span>
       <span>Ошибок: <b id="err">0</b></span>
-      <span>Серия: <b id="streak">0</b></span>
+      <span>★ Серия: <b id="streak">0</b></span>
     </div>
   </header>
 
-  <section class="card" id="card">
+  <section class="card main" id="card">
+    <span class="stk" data-k="heart" data-c="pink" style="top:-14px;left:-6px;--s:40px;--r:-14deg"></span>
+    <span class="stk" data-k="star" data-c="gold" style="top:-12px;right:-6px;--s:36px;--r:12deg"></span>
+    <span class="stk" data-k="sparkle" data-c="lilac" style="top:22px;right:52px;--s:18px"></span>
+    <span class="stk" data-k="heart" data-c="lilac" style="top:26px;left:50px;--s:18px;--r:10deg"></span>
     <div class="problem" aria-live="polite">
       <span id="a">7</span><span class="op">×</span><span id="b">8</span><span class="op">=</span><span class="op">?</span>
     </div>
@@ -141,12 +167,15 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
   </section>
 
   <section class="card">
+    <span class="stk" data-k="star" data-c="lilac" style="top:-12px;right:14px;--s:28px;--r:-8deg"></span>
     <h2>Какие числа тренировать</h2>
     <div class="chips" id="chips"></div>
     <p class="hint">Одно число берётся из выбранных, второе — любое от 1 до 10.</p>
   </section>
 
   <section class="card">
+    <span class="stk" data-k="heart" data-c="rose" style="bottom:-10px;right:-4px;--s:30px;--r:16deg"></span>
+    <span class="stk" data-k="sparkle" data-c="pink" style="bottom:8px;right:34px;--s:16px"></span>
     <div class="row">
       <h2 style="margin:0">Ошибки</h2>
       <button class="ghost" id="reset" type="button">Начать заново</button>
@@ -167,6 +196,29 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     var saved = JSON.parse(localStorage.getItem("mul-tables") || "null");
     if (Array.isArray(saved) && saved.length) state.tables = saved;
   } catch (e) {}
+
+  var SHAPES = {
+    heart: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.5 1.2 5.4 3.2 1.9-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z",
+    star: "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z",
+    sparkle: "M12 2c.8 5 2 7.2 10 10-8 2.8-9.2 5-10 10-.8-5-2-7.2-10-10 8-2.8 9.2-5 10-10z"
+  };
+  function svgSticker(kind, color) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SHAPES[kind] +
+      '" fill="var(--st-' + color + ')" stroke="var(--st-edge)" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".stk"), function (el) {
+    el.innerHTML = svgSticker(el.getAttribute("data-k"), el.getAttribute("data-c"));
+  });
+  function popSticker() {
+    var kinds = ["heart", "star", "heart", "sparkle"], colors = ["pink", "lilac", "gold", "rose"];
+    var el = document.createElement("span");
+    el.className = "pop";
+    el.style.setProperty("--r", (Math.random() * 40 - 20).toFixed(0) + "deg");
+    el.style.setProperty("--dx", (Math.random() * 120 - 60).toFixed(0) + "px");
+    el.innerHTML = svgSticker(kinds[rand(0, 3)], colors[rand(0, 3)]);
+    $("card").appendChild(el);
+    setTimeout(function () { el.remove(); }, 1100);
+  }
 
   var isTouch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
   $("keypad").addEventListener("click", function (e) {
@@ -237,7 +289,8 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     if (given === right) {
       state.ok++; state.streak++;
       fb.className = "feedback good";
-      fb.textContent = "Верно! " + state.a + " × " + state.b + " = " + right;
+      popSticker();
+      fb.textContent = (state.streak > 0 && state.streak % 5 === 0 ? "Супер, " + state.streak + " подряд! " : "Верно! ") + state.a + " × " + state.b + " = " + right;
       setTimeout(next, 700);
     } else {
       state.err++; state.streak = 0;
