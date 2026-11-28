@@ -125,18 +125,66 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
 .mistakes li s { color: var(--bad); margin-left: 4px; }
 .empty { color: var(--muted); font-size: .9rem; margin: 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; }
+.tabs button { padding: 10px 8px; border-radius: 999px; background: transparent; color: var(--muted); font-family: var(--font-display); font-weight: 700; }
+.tabs button[aria-selected="true"] { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink); }
+.steps { display: flex; gap: 6px; margin-top: 12px; padding: 0; list-style: none; flex-wrap: wrap; }
+.steps li { font-size: .82rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); }
+.steps li.on { background: var(--accent); color: var(--accent-ink); }
+.steps li.done { color: var(--accent); }
+.chip .mark { color: var(--st-gold); margin-left: 2px; font-size: .8em; }
+.chip[aria-pressed="true"] .mark { color: var(--accent-ink); }
+.table { display: grid; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 6px 14px; margin: 4px 0 0; padding: 0; list-style: none; }
+.table li { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; padding: 8px 10px; border-radius: 12px; background: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table li b { color: var(--accent-2); }
+.tip { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; border: 2px dashed var(--st-rose); font-size: .95rem; line-height: 1.45; }
+.big { width: 100%; margin-top: 12px; font-family: var(--font-display); font-weight: 700; }
+.primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--accent-ink); }
+.hintrow { display: flex; justify-content: center; margin: -4px 0 10px; }
+.hintbtn { padding: 6px 14px; font-size: .9rem; background: var(--soft); color: var(--accent); border-color: var(--line); }
+.hinttext { text-align: center; font-size: .95rem; color: var(--accent); margin: 0 0 10px; min-height: 1.3em; }
+.hearts { display: flex; justify-content: center; gap: 3px; margin-top: 10px; }
+.hearts span { width: 22px; height: 22px; }
+.hearts svg { width: 100%; height: 100%; display: block; }
+.done-card { text-align: center; }
+.done-card .huge { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; color: var(--accent); margin: 10px 0 6px; text-wrap: balance; }
+.done-card p { margin: 0; color: var(--muted); }
+.btns { display: grid; gap: 8px; margin-top: 14px; }
 </style>
 
 <div class="wrap">
   <header>
     <h1>Таблица умножения</h1>
     <span class="stk" data-k="sparkle" data-c="gold" style="top:-6px;right:-4px;--s:22px;--r:10deg"></span>
-    <div class="stats" aria-live="polite">
+    <div class="stats" id="stats" aria-live="polite">
       <span>♥ Верно: <b id="ok">0</b></span>
       <span>Ошибок: <b id="err">0</b></span>
       <span>★ Серия: <b id="streak">0</b></span>
     </div>
   </header>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-learn" aria-selected="true">Учить</button>
+    <button type="button" role="tab" id="tab-practice" aria-selected="false">Тренироваться</button>
+  </div>
+
+  <section class="card" id="learnPick">
+    <span class="stk" data-k="star" data-c="lilac" style="top:-12px;right:14px;--s:28px;--r:-8deg"></span>
+    <h2>Какое число учим?</h2>
+    <div class="chips" id="learnChips"></div>
+    <ol class="steps" id="steps">
+      <li>1. Смотрим</li><li>2. С подсказкой</li><li>3. Сами</li>
+    </ol>
+  </section>
+
+  <section class="card" id="learnLook">
+    <span class="stk" data-k="heart" data-c="pink" style="top:-14px;left:-6px;--s:34px;--r:-14deg"></span>
+    <h2 id="lookTitle">Таблица на 9</h2>
+    <ul class="table" id="lookTable"></ul>
+    <p class="tip" id="lookTip"></p>
+    <button type="button" class="primary big" id="lookNext">Дальше: отвечать с подсказкой</button>
+  </section>
 
   <section class="card main" id="card">
     <span class="stk" data-k="heart" data-c="pink" style="top:-14px;left:-6px;--s:40px;--r:-14deg"></span>
@@ -146,6 +194,8 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     <div class="problem" aria-live="polite">
       <span id="a">7</span><span class="op">×</span><span id="b">8</span><span class="op">=</span><span class="op">?</span>
     </div>
+    <div class="hintrow" id="hintRow"><button type="button" class="hintbtn" id="hintBtn">Подсказка</button></div>
+    <p class="hinttext" id="hintText" hidden></p>
     <form id="form" autocomplete="off">
       <input type="text" id="answer" inputmode="none" maxlength="3" aria-label="Ваш ответ" placeholder="Ответ" autofocus>
     </form>
@@ -156,16 +206,29 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
       <button type="button" data-k="del" aria-label="Стереть">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok" class="ok" aria-label="Проверить">✓</button>
     </div>
     <div class="feedback" id="feedback">Наберите ответ и нажмите ✓</div>
+    <div class="hearts" id="hearts" aria-label="Выучено примеров"></div>
   </section>
 
-  <section class="card">
+  <section class="card done-card" id="learnDone">
+    <span class="stk" data-k="star" data-c="gold" style="top:-14px;left:-6px;--s:40px;--r:-12deg"></span>
+    <span class="stk" data-k="heart" data-c="pink" style="top:-12px;right:-6px;--s:40px;--r:12deg"></span>
+    <p class="huge" id="doneTitle">Ура! Таблица на 9 выучена!</p>
+    <p>Она отмечена звёздочкой ★ и теперь есть в тренировке.</p>
+    <div class="btns">
+      <button type="button" class="primary" id="doneNext">Учить следующее число</button>
+      <button type="button" class="ghost" id="doneAgain">Повторить ещё раз</button>
+      <button type="button" class="ghost" id="donePractice">Тренироваться на выученных</button>
+    </div>
+  </section>
+
+  <section class="card" id="practiceSettings">
     <span class="stk" data-k="star" data-c="lilac" style="top:-12px;right:14px;--s:28px;--r:-8deg"></span>
     <h2>Какие числа тренировать</h2>
     <div class="chips" id="chips"></div>
-    <p class="hint">Одно число берётся из выбранных, второе — любое от 1 до 10.</p>
+    <p class="hint">Одно число берётся из выбранных, второе — любое от 1 до 10. ★ — выученные.</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="practiceMistakes">
     <span class="stk" data-k="heart" data-c="rose" style="bottom:-10px;right:-4px;--s:30px;--r:16deg"></span>
     <span class="stk" data-k="sparkle" data-c="pink" style="bottom:8px;right:34px;--s:16px"></span>
     <div class="row">
@@ -182,12 +245,29 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = { a: 7, b: 8, ok: 0, err: 0, streak: 0, tables: [2,3,4,5,6,7,8,9], mistakes: [], waiting: false };
+  function load(key, def) { try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? def : v; } catch (e) { return def; } }
+  function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
 
-  try {
-    var saved = JSON.parse(localStorage.getItem("mul-tables") || "null");
-    if (Array.isArray(saved) && saved.length) state.tables = saved;
-  } catch (e) {}
+  var state = { a: 7, b: 8, ok: 0, err: 0, streak: 0, tables: load("mul-tables", [2,3,4,5,6,7,8,9]), mistakes: [], waiting: false };
+  if (!Array.isArray(state.tables) || !state.tables.length) state.tables = [2,3,4,5,6,7,8,9];
+  var learned = load("mul-learned", []);
+  if (!Array.isArray(learned)) learned = [];
+  var mode = load("mul-mode", "learn") === "practice" ? "practice" : "learn";
+  // learn: n — число, phase — look | hint | self | done, k — шаг по порядку, queue — что осталось, total — сколько всего
+  var learn = { n: 0, phase: "look", k: 1, queue: [], doneCount: 0, cur: 0 };
+
+  var TIPS = {
+    1: "Умножить на 1 — число не меняется: 1 × 7 = 7.",
+    2: "Умножить на 2 — сложить число само с собой: 2 × 7 = 7 + 7 = 14.",
+    3: "Каждый следующий ответ больше на 3: 3, 6, 9, 12…",
+    4: "Умножить на 4 — удвоить два раза: 4 × 6 → 12 → 24.",
+    5: "Ответы заканчиваются на 5 или 0. 5 × 8 — это половина от 10 × 8 = 80, то есть 40.",
+    6: "Умножить на 6 — это умножить на 5 и прибавить ещё одно число: 6 × 7 = 35 + 7 = 42.",
+    7: "Самые трудные запомни отдельно: 7 × 7 = 49, 7 × 8 = 56 (5, 6, 7, 8 — «56 = 7 × 8»).",
+    8: "Умножить на 8 — удвоить три раза: 8 × 6 → 12 → 24 → 48.",
+    9: "Фокус с пальцами: для 9 × 6 загни шестой палец. Слева 5 пальцев, справа 4 — ответ 54. А цифры ответа в сумме всегда дают 9: 5 + 4 = 9.",
+    10: "Умножить на 10 — приписать к числу 0: 10 × 7 = 70."
+  };
 
   var SHAPES = {
     heart: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.6 4.5c2.1 0 3.5 1.2 5.4 3.2 1.9-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z",
@@ -198,19 +278,25 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SHAPES[kind] +
       '" fill="var(--st-' + color + ')" stroke="var(--st-edge)" stroke-width="2.2" stroke-linejoin="round"/></svg>';
   }
+  function emptyHeart() {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SHAPES.heart +
+      '" fill="none" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+  }
   Array.prototype.forEach.call(document.querySelectorAll(".stk"), function (el) {
     el.innerHTML = svgSticker(el.getAttribute("data-k"), el.getAttribute("data-c"));
   });
-  function popSticker() {
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function popSticker(where) {
     var kinds = ["heart", "star", "heart", "sparkle"], colors = ["pink", "lilac", "gold", "rose"];
     var el = document.createElement("span");
     el.className = "pop";
     el.style.setProperty("--r", (Math.random() * 40 - 20).toFixed(0) + "deg");
     el.style.setProperty("--dx", (Math.random() * 120 - 60).toFixed(0) + "px");
     el.innerHTML = svgSticker(kinds[rand(0, 3)], colors[rand(0, 3)]);
-    $("card").appendChild(el);
+    (where || $("card")).appendChild(el);
     setTimeout(function () { el.remove(); }, 1100);
   }
+  function shake() { var card = $("card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); }
 
   var isTouch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
   $("keypad").addEventListener("click", function (e) {
@@ -222,9 +308,16 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     else if (inp.value.length < 3) inp.value += v;
   });
 
-  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function show(a, b) {
+    state.a = a; state.b = b; state.waiting = false;
+    $("a").textContent = a; $("b").textContent = b;
+    $("answer").value = "";
+    if (!isTouch) $("answer").focus();
+  }
+  function setFeedback(cls, text) { var fb = $("feedback"); fb.className = "feedback" + (cls ? " " + cls : ""); fb.textContent = text; }
 
-  function next() {
+  /* ---------- Тренировка ---------- */
+  function nextPractice() {
     var a, b, tries = 0;
     do {
       a = state.tables[rand(0, state.tables.length - 1)];
@@ -232,16 +325,9 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
       if (Math.random() < 0.5) { var t = a; a = b; b = t; }
       tries++;
     } while (a === state.a && b === state.b && tries < 10);
-    state.a = a; state.b = b; state.waiting = false;
-    $("a").textContent = a; $("b").textContent = b;
-    $("answer").value = "";
-    if (!isTouch) $("answer").focus();
+    show(a, b);
   }
-
-  function renderStats() {
-    $("ok").textContent = state.ok; $("err").textContent = state.err; $("streak").textContent = state.streak;
-  }
-
+  function renderStats() { $("ok").textContent = state.ok; $("err").textContent = state.err; $("streak").textContent = state.streak; }
   function renderMistakes() {
     var ul = $("mistakes"); ul.innerHTML = "";
     state.mistakes.slice(-20).reverse().forEach(function (m) {
@@ -252,56 +338,198 @@ h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color:
     });
     $("noMistakes").hidden = state.mistakes.length > 0;
   }
-
+  function chip(n, pressed, onClick) {
+    var c = document.createElement("button");
+    c.type = "button"; c.className = "chip"; c.textContent = n;
+    if (learned.indexOf(n) >= 0) { var m = document.createElement("span"); m.className = "mark"; m.textContent = "★"; c.appendChild(m); }
+    c.setAttribute("aria-pressed", pressed ? "true" : "false");
+    c.addEventListener("click", onClick);
+    return c;
+  }
   function renderChips() {
     var box = $("chips"); box.innerHTML = "";
     for (var n = 1; n <= 10; n++) {
-      var c = document.createElement("button");
-      c.type = "button"; c.className = "chip"; c.id = "chip-" + n; c.textContent = n;
-      c.setAttribute("aria-pressed", state.tables.indexOf(n) >= 0 ? "true" : "false");
-      c.addEventListener("click", (function (n) { return function () {
+      var c = chip(n, state.tables.indexOf(n) >= 0, (function (n) { return function () {
         var i = state.tables.indexOf(n);
         if (i >= 0) { if (state.tables.length === 1) return; state.tables.splice(i, 1); }
         else { state.tables.push(n); state.tables.sort(function (x, y) { return x - y; }); }
-        try { localStorage.setItem("mul-tables", JSON.stringify(state.tables)); } catch (e) {}
-        renderChips(); next();
+        save("mul-tables", state.tables);
+        renderChips(); nextPractice();
       }; })(n));
+      c.id = "chip-" + n;
       box.appendChild(c);
     }
   }
 
+  /* ---------- Учить ---------- */
+  function renderLearnChips() {
+    var box = $("learnChips"); box.innerHTML = "";
+    for (var n = 1; n <= 10; n++) {
+      var c = chip(n, learn.n === n, (function (n) { return function () { startLearn(n); }; })(n));
+      c.id = "learn-chip-" + n;
+      box.appendChild(c);
+    }
+  }
+  function renderSteps() {
+    var order = ["look", "hint", "self"], idx = order.indexOf(learn.phase);
+    if (learn.phase === "done") idx = 3;
+    Array.prototype.forEach.call($("steps").children, function (li, i) {
+      li.className = i === idx ? "on" : (i < idx ? "done" : "");
+    });
+    $("steps").hidden = !learn.n;
+  }
+  function renderHearts() {
+    var box = $("hearts"); box.innerHTML = "";
+    var filled = learn.phase === "hint" ? learn.k - 1 : learn.doneCount;
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement("span");
+      s.innerHTML = i < filled ? svgSticker("heart", i % 2 ? "lilac" : "pink") : emptyHeart();
+      box.appendChild(s);
+    }
+    box.setAttribute("aria-label", "Готово " + filled + " из 10");
+  }
+  function hintFor(a, b) {
+    var n = learn.n, k = a === n ? b : a;
+    if (k === 1) return n + " × 1 = " + n + ": умножить на 1 — число не меняется.";
+    return n + " × " + (k - 1) + " = " + (n * (k - 1)) + ". Прибавь ещё " + n + ".";
+  }
+  function startLearn(n) {
+    learn.n = n; learn.phase = "look"; learn.k = 1; learn.queue = []; learn.doneCount = 0;
+    $("lookTitle").textContent = "Таблица на " + n;
+    var ul = $("lookTable"); ul.innerHTML = "";
+    for (var k = 1; k <= 10; k++) {
+      var li = document.createElement("li");
+      li.innerHTML = n + " × " + k + " = <b>" + (n * k) + "</b>";
+      ul.appendChild(li);
+    }
+    $("lookTip").textContent = (TIPS[n] || "") + (n > 1 ? " Каждый следующий ответ на " + n + " больше предыдущего." : "");
+    renderLearnChips(); renderLearn();
+  }
+  function startHint() { learn.phase = "hint"; learn.k = 1; renderLearn(); $("learnPick").scrollIntoView({ block: "start", behavior: "smooth" }); }
+  function startSelf() {
+    learn.phase = "self"; learn.doneCount = 0;
+    var q = []; for (var k = 1; k <= 10; k++) q.push(k);
+    for (var i = q.length - 1; i > 0; i--) { var j = rand(0, i), t = q[i]; q[i] = q[j]; q[j] = t; }
+    learn.queue = q; renderLearn();
+  }
+  function nextLearnQuestion() {
+    $("hintText").hidden = true;
+    if (learn.phase === "hint") {
+      show(learn.n, learn.k);
+      setFeedback("", "Отвечаем по порядку. Не знаешь — нажми «Подсказка».");
+    } else if (learn.phase === "self") {
+      var k = learn.queue[0];
+      if (Math.random() < 0.5) show(learn.n, k); else show(k, learn.n);
+      setFeedback("", "Теперь вперемешку и без подсказок. Ошибку повторим ещё раз.");
+    }
+    renderHearts();
+  }
+  function finishLearn() {
+    learn.phase = "done";
+    if (learned.indexOf(learn.n) < 0) { learned.push(learn.n); learned.sort(function (x, y) { return x - y; }); save("mul-learned", learned); }
+    if (state.tables.indexOf(learn.n) < 0) { state.tables.push(learn.n); state.tables.sort(function (x, y) { return x - y; }); save("mul-tables", state.tables); }
+    $("doneTitle").textContent = "Ура! Таблица на " + learn.n + " выучена!";
+    renderLearnChips(); renderChips(); renderLearn();
+    for (var i = 0; i < 4; i++) setTimeout(function () { popSticker($("learnDone")); }, i * 180);
+  }
+  function renderLearn() {
+    var inLearn = mode === "learn";
+    $("learnPick").hidden = !inLearn;
+    $("learnLook").hidden = !(inLearn && learn.n && learn.phase === "look");
+    $("learnDone").hidden = !(inLearn && learn.phase === "done");
+    $("card").hidden = inLearn && (!learn.n || learn.phase === "look" || learn.phase === "done");
+    $("hintRow").hidden = !(inLearn && learn.phase === "hint");
+    $("hearts").hidden = !inLearn;
+    $("stats").hidden = inLearn;
+    $("practiceSettings").hidden = inLearn;
+    $("practiceMistakes").hidden = inLearn;
+    renderSteps();
+    if (inLearn && (learn.phase === "hint" || learn.phase === "self")) nextLearnQuestion();
+  }
+
+  $("lookNext").addEventListener("click", startHint);
+  $("hintBtn").addEventListener("click", function () {
+    var h = $("hintText"); h.textContent = hintFor(state.a, state.b); h.hidden = false;
+  });
+  $("doneAgain").addEventListener("click", function () { startLearn(learn.n); });
+  $("doneNext").addEventListener("click", function () {
+    var n = 0;
+    for (var i = 1; i <= 10; i++) { var c = ((learn.n + i - 1) % 10) + 1; if (learned.indexOf(c) < 0) { n = c; break; } }
+    startLearn(n || (learn.n % 10) + 1);
+  });
+  $("donePractice").addEventListener("click", function () {
+    state.tables = learned.slice(); save("mul-tables", state.tables);
+    renderChips(); setMode("practice");
+  });
+
+  /* ---------- Режимы ---------- */
+  function setMode(m) {
+    mode = m; save("mul-mode", m);
+    $("tab-learn").setAttribute("aria-selected", m === "learn" ? "true" : "false");
+    $("tab-practice").setAttribute("aria-selected", m === "practice" ? "true" : "false");
+    renderLearn();
+    if (m === "practice") { setFeedback("", "Наберите ответ и нажмите ✓"); nextPractice(); }
+  }
+  $("tab-learn").addEventListener("click", function () { setMode("learn"); });
+  $("tab-practice").addEventListener("click", function () { setMode("practice"); });
+
+  /* ---------- Проверка ответа ---------- */
   $("form").addEventListener("submit", function (e) {
     e.preventDefault();
     if (state.waiting) return;
     var raw = $("answer").value.trim();
-    var fb = $("feedback");
-    if (!/^\d+$/.test(raw)) { fb.className = "feedback"; fb.textContent = "Введите число"; return; }
-    var given = parseInt(raw, 10), right = state.a * state.b;
+    if (!/^\d+$/.test(raw)) { setFeedback("", "Введите число"); return; }
+    var given = parseInt(raw, 10), right = state.a * state.b, text = state.a + " × " + state.b + " = " + right;
+
+    if (mode === "learn") {
+      if (learn.phase === "hint") {
+        if (given === right) {
+          state.waiting = true; popSticker(); setFeedback("good", "Верно! " + text);
+          learn.k++; renderHearts();
+          setTimeout(function () { if (learn.k > 10) startSelf(); else nextLearnQuestion(); }, 800);
+        } else {
+          shake(); $("answer").value = "";
+          setFeedback("bad", "Почти! Попробуй ещё раз.");
+          var h = $("hintText"); h.textContent = hintFor(state.a, state.b); h.hidden = false;
+        }
+      } else if (learn.phase === "self") {
+        state.waiting = true;
+        var k = learn.queue.shift();
+        if (given === right) {
+          learn.doneCount++; popSticker(); setFeedback("good", "Верно! " + text); renderHearts();
+          setTimeout(function () { if (!learn.queue.length) finishLearn(); else nextLearnQuestion(); }, 800);
+        } else {
+          shake(); setFeedback("bad", "Запомни: " + text + ". Этот пример будет ещё раз.");
+          learn.queue.splice(Math.min(2, learn.queue.length), 0, k);
+          setTimeout(nextLearnQuestion, 2200);
+        }
+      }
+      return;
+    }
+
     state.waiting = true;
     if (given === right) {
       state.ok++; state.streak++;
-      fb.className = "feedback good";
       popSticker();
-      fb.textContent = (state.streak > 0 && state.streak % 5 === 0 ? "Супер, " + state.streak + " подряд! " : "Верно! ") + state.a + " × " + state.b + " = " + right;
-      setTimeout(next, 700);
+      setFeedback("good", (state.streak % 5 === 0 ? "Супер, " + state.streak + " подряд! " : "Верно! ") + text);
+      setTimeout(nextPractice, 700);
     } else {
       state.err++; state.streak = 0;
       state.mistakes.push({ a: state.a, b: state.b, given: given });
-      fb.className = "feedback bad";
-      fb.textContent = "Неверно. " + state.a + " × " + state.b + " = " + right;
-      var card = $("card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
-      renderMistakes();
-      setTimeout(next, 1800);
+      setFeedback("bad", "Неверно. " + text);
+      shake(); renderMistakes();
+      setTimeout(nextPractice, 1800);
     }
     renderStats();
   });
 
   $("reset").addEventListener("click", function () {
     state.ok = state.err = state.streak = 0; state.mistakes = [];
-    $("feedback").className = "feedback"; $("feedback").textContent = "Наберите ответ и нажмите ✓";
-    renderStats(); renderMistakes(); next();
+    setFeedback("", "Наберите ответ и нажмите ✓");
+    renderStats(); renderMistakes(); nextPractice();
   });
 
-  renderChips(); renderStats(); renderMistakes(); next();
+  renderChips(); renderLearnChips(); renderStats(); renderMistakes();
+  setMode(mode);
 })();
 </script>
